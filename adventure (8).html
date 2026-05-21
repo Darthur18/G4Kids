@@ -1,0 +1,1734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Center for Kids Who Can't Read Greek Good and Who Wanna Learn to Do Other Stuff Good Too</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&family=GFS+Didot&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;font-family:'Nunito',sans-serif}
+button{font-family:inherit;cursor:pointer}
+input{font-family:inherit}
+@keyframes pop{0%{transform:scale(0.8);opacity:0}60%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+@keyframes floatSlow{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes confettiFall{0%{transform:translateY(-30px) rotate(0deg);opacity:1}100%{transform:translateY(105vh) rotate(720deg);opacity:0}}
+@keyframes shake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
+@keyframes speechPop{0%{transform:scale(0) translateY(10px);opacity:0}15%{transform:scale(1.1) translateY(-2px);opacity:1}85%{transform:scale(1) translateY(0);opacity:1}100%{transform:scale(0.8) translateY(-6px);opacity:0}}
+@keyframes coinSpin{0%{transform:rotateY(0deg)}100%{transform:rotateY(360deg)}}
+@keyframes levelUp{0%{transform:scale(0.5);opacity:0}50%{transform:scale(1.2)}100%{transform:scale(1);opacity:1}}
+.pop-in{animation:pop 0.35s cubic-bezier(0.36,0.07,0.19,0.97) both}
+.float{animation:float 3s ease-in-out infinite}
+.float-slow{animation:floatSlow 4s ease-in-out infinite}
+.shake{animation:shake 0.4s ease}
+.speech{animation:speechPop 2s ease forwards}
+.level-up{animation:levelUp 0.5s ease forwards}
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:#f0f0f0;border-radius:3px}
+::-webkit-scrollbar-thumb{background:#c0c0c0;border-radius:3px}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useRef } = React;
+
+// ── STORAGE ─────────────────────────────────────────────────────────────────
+const store = {
+  get:(k)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):null;}catch{return null;}},
+  set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));return true;}catch{return false;}},
+};
+
+// ── DATA ─────────────────────────────────────────────────────────────────────
+const ALPHABET = [
+  {upper:"Α",lower:"α",name:"Alpha",   sound:"like 'a' in father",    mnemonic:"🅰️ Alpha starts EVERY alphabet — it's number 1!"},
+  {upper:"Β",lower:"β",name:"Beta",    sound:"like 'b' in ball",      mnemonic:"🦋 Beta has beautiful butterfly wings!"},
+  {upper:"Γ",lower:"γ",name:"Gamma",   sound:"like 'g' in go",        mnemonic:"🌿 Gamma is like a little plant sprout!"},
+  {upper:"Δ",lower:"δ",name:"Delta",   sound:"like 'd' in dog",       mnemonic:"△ Delta is a TRIANGLE — like a mountain!"},
+  {upper:"Ε",lower:"ε",name:"Epsilon", sound:"short 'e' as in pet",   mnemonic:"✏️ Epsilon is a short, quick E sound!"},
+  {upper:"Ζ",lower:"ζ",name:"Zeta",    sound:"like 'z' in zebra",     mnemonic:"⚡ Zeta zaps like lightning!"},
+  {upper:"Η",lower:"η",name:"Eta",     sound:"long 'ay' as in say",   mnemonic:"🎵 Eta is a long, singing 'ay' sound!"},
+  {upper:"Θ",lower:"θ",name:"Theta",   sound:"like 'th' in think",    mnemonic:"🍩 Theta looks like a donut with a line!"},
+  {upper:"Ι",lower:"ι",name:"Iota",    sound:"like 'ee' in see",      mnemonic:"☝️ Iota is tiny — just a little stroke!"},
+  {upper:"Κ",lower:"κ",name:"Kappa",   sound:"like 'k' in king",      mnemonic:"👑 Kappa sounds like KING!"},
+  {upper:"Λ",lower:"λ",name:"Lambda",  sound:"like 'l' in lamp",      mnemonic:"🔦 Lambda lights the way!"},
+  {upper:"Μ",lower:"μ",name:"Mu",      sound:"like 'm' in moon",      mnemonic:"🌙 Moo! Mu sounds like a cow says!"},
+  {upper:"Ν",lower:"ν",name:"Nu",      sound:"like 'n' in night",     mnemonic:"✨ Nu is NEW and exciting!"},
+  {upper:"Ξ",lower:"ξ",name:"Xi",      sound:"like 'ks' in rocks",    mnemonic:"🗺️ Xi looks like a fancy squiggle map!"},
+  {upper:"Ο",lower:"ο",name:"Omicron", sound:"short 'o' as in hot",   mnemonic:"⭕ Omicron is a tiny circle — little O!"},
+  {upper:"Π",lower:"π",name:"Pi",      sound:"like 'p' in pie",       mnemonic:"🥧 Pi sounds like PIE — delicious!"},
+  {upper:"Ρ",lower:"ρ",name:"Rho",     sound:"like 'r' in run",       mnemonic:"🏃 Rho — RUN, run, run!"},
+  {upper:"Σ",lower:"σ",name:"Sigma",   sound:"like 's' in sun",       mnemonic:"🐍 Sigma slithers like a snake!"},
+  {upper:"Τ",lower:"τ",name:"Tau",     sound:"like 't' in top",       mnemonic:"✝️ Tau looks like a cross!"},
+  {upper:"Υ",lower:"υ",name:"Upsilon", sound:"like 'oo' in moon",     mnemonic:"🌂 Upsilon — an upside-down umbrella!"},
+  {upper:"Φ",lower:"φ",name:"Phi",     sound:"like 'f' in fun",       mnemonic:"🎈 Phi is a circle on a stick — fun!"},
+  {upper:"Χ",lower:"χ",name:"Chi",     sound:"a guttural 'kh' sound", mnemonic:"❌ Chi looks like an X — marks the spot!"},
+  {upper:"Ψ",lower:"ψ",name:"Psi",     sound:"like 'ps' in lips",     mnemonic:"🔱 Psi looks like a trident!"},
+  {upper:"Ω",lower:"ω",name:"Omega",   sound:"long 'oh' as in go",    mnemonic:"🏆 Omega is LAST — the grand finale!"},
+];
+
+const VOCAB_LESSONS = [
+  {id:"lesson1",title:"Lesson 1",subtitle:"Faith & Life",emoji:"✝️",color:"#2A9D8F",border:"#b2e8e3",words:[
+    {greek:"θεός",   rom:"theos",    en:"God",               emoji:"⭐"},
+    {greek:"λόγος",  rom:"logos",    en:"word / message",    emoji:"📖"},
+    {greek:"ἀγάπη",  rom:"agapē",    en:"love",              emoji:"❤️"},
+    {greek:"ζωή",    rom:"zōē",      en:"life",              emoji:"🌱"},
+    {greek:"φῶς",    rom:"phōs",     en:"light",             emoji:"💡"},
+    {greek:"εἰρήνη", rom:"eirēnē",   en:"peace",             emoji:"🕊️"},
+    {greek:"χαρά",   rom:"chara",    en:"joy",               emoji:"😊"},
+    {greek:"νίκη",   rom:"nikē",     en:"victory",           emoji:"🏆"},
+    {greek:"βίβλος", rom:"biblos",   en:"book",              emoji:"📚"},
+    {greek:"οἶκος",  rom:"oikos",    en:"house / home",      emoji:"🏠"},
+    {greek:"ὕδωρ",   rom:"hydōr",    en:"water",             emoji:"💧"},
+    {greek:"ἄρτος",  rom:"artos",    en:"bread",             emoji:"🍞"},
+    {greek:"πίστις", rom:"pistis",   en:"faith / trust",     emoji:"🙏"},
+    {greek:"ἀδελφός",rom:"adelphos", en:"brother",           emoji:"👦"},
+    {greek:"μαθητής",rom:"mathētēs", en:"student / disciple",emoji:"🎓"},
+  ]},
+  {id:"lesson2",title:"Lesson 2",subtitle:"The World Around Us",emoji:"🌍",color:"#E8714A",border:"#f7d4c8",words:[
+    {greek:"σελήνη",  rom:"selēnē",   en:"moon",             emoji:"🌙"},
+    {greek:"κόσμος",  rom:"kosmos",   en:"world",            emoji:"🌍"},
+    {greek:"ποταμός", rom:"potamos",  en:"river",            emoji:"🏞️"},
+    {greek:"χάρις",   rom:"charis",   en:"grace",            emoji:"🌸"},
+    {greek:"νεφέλη",  rom:"nephelē",  en:"cloud",            emoji:"☁️"},
+    {greek:"ἀστραπή", rom:"astrapē",  en:"lightning",        emoji:"⚡"},
+    {greek:"ἔρημος",  rom:"erēmos",   en:"wilderness",       emoji:"🏜️"},
+    {greek:"χιών",    rom:"chiōn",    en:"snow",             emoji:"❄️"},
+    {greek:"πόλις",   rom:"polis",    en:"city",             emoji:"🏙️"},
+    {greek:"θάλασσα", rom:"thalassa", en:"sea",              emoji:"🌊"},
+    {greek:"ἡμέρα",   rom:"hēmera",   en:"day",              emoji:"☀️"},
+    {greek:"νύξ",     rom:"nyx",      en:"night",            emoji:"🌙"},
+    {greek:"οὐρανός", rom:"ouranos",  en:"heaven / sky",     emoji:"☁️"},
+    {greek:"γῆ",      rom:"gē",       en:"earth / land",     emoji:"🌿"},
+    {greek:"ὄρος",    rom:"oros",     en:"mountain",         emoji:"⛰️"},
+  ]},
+  {id:"lesson3",title:"Lesson 3",subtitle:"People & Actions",emoji:"⚡",color:"#7B3FA0",border:"#e4d5f7",words:[
+    {greek:"λέγω",    rom:"legō",     en:"I say / speak",    emoji:"💬"},
+    {greek:"ἔχω",     rom:"echō",     en:"I have",           emoji:"🤝"},
+    {greek:"βλέπω",   rom:"blepō",    en:"I see",            emoji:"👀"},
+    {greek:"φεύγω",   rom:"pheugō",   en:"I flee / escape",  emoji:"🏃"},
+    {greek:"ζάω",     rom:"zaō",      en:"I live",           emoji:"🌱"},
+    {greek:"περιπατέω",rom:"peripateō",en:"I walk about",    emoji:"👣"},
+    {greek:"κράζω",   rom:"krazō",    en:"I cry out",        emoji:"📢"},
+    {greek:"ἀγοράζω", rom:"agorazō",  en:"I buy",            emoji:"🛒"},
+    {greek:"ἐγώ",     rom:"egō",      en:"I (myself)",       emoji:"🙋"},
+    {greek:"γεωργός", rom:"geōrgos",  en:"farmer",           emoji:"👨‍🌾"},
+    {greek:"χήρα",    rom:"chēra",    en:"widow",            emoji:"👵"},
+    {greek:"παιδίον", rom:"paidion",  en:"little child",     emoji:"🍼"},
+    {greek:"παρθένος",rom:"parthenos",en:"young woman",      emoji:"🌸"},
+    {greek:"ἄρχων",   rom:"archōn",   en:"ruler / leader",   emoji:"🏛️"},
+    {greek:"στρατιώτης",rom:"stratiōtēs",en:"soldier",       emoji:"⚔️"},
+  ]},
+  {id:"lesson4",title:"Lesson 4",subtitle:"The Kingdom of God",emoji:"👑",color:"#1B4F8A",border:"#d0e4f7",words:[
+    {greek:"ἀνάστασις", rom:"anastasis",  en:"resurrection",       emoji:"✨"},
+    {greek:"ποιμήν",    rom:"poimēn",     en:"shepherd",           emoji:"🐑"},
+    {greek:"ἐπαγγελία", rom:"epangelia",  en:"promise",            emoji:"📜"},
+    {greek:"θέλημα",    rom:"thelēma",    en:"will / desire",      emoji:"💫"},
+    {greek:"ἐξουσία",   rom:"exousia",    en:"authority / power",  emoji:"⚡"},
+    {greek:"σάββατον",  rom:"sabbaton",   en:"sabbath / rest day", emoji:"🌅"},
+    {greek:"νόμος",     rom:"nomos",      en:"law",                emoji:"⚖️"},
+    {greek:"αἰώνιος",   rom:"aiōnios",    en:"eternal / everlasting",emoji:"♾️"},
+    {greek:"σωτηρία",   rom:"sōtēria",    en:"salvation",          emoji:"🌟"},
+    {greek:"μαρτυρία",  rom:"martyria",   en:"testimony / witness",emoji:"🗣️"},
+    {greek:"βάπτισμα",  rom:"baptisma",   en:"baptism",            emoji:"💦"},
+    {greek:"παραβολή",  rom:"parabolē",   en:"parable / story",    emoji:"📖"},
+    {greek:"χριστός",   rom:"christos",   en:"anointed / Christ",  emoji:"✝️"},
+    {greek:"ἐντολή",    rom:"entolē",     en:"commandment",        emoji:"📋"},
+    {greek:"παράκλητος",rom:"paraklētos", en:"helper / advocate",  emoji:"🤝"},
+  ]},
+  {id:"lesson5",title:"Lesson 5",subtitle:"Numbers & Time",emoji:"🔢",color:"#D4A017",border:"#f5e6b2",words:[
+    {greek:"εἷς",      rom:"heis",     en:"one",                emoji:"1️⃣"},
+    {greek:"δύο",      rom:"dyo",      en:"two",                emoji:"2️⃣"},
+    {greek:"τρεῖς",    rom:"treis",    en:"three",              emoji:"3️⃣"},
+    {greek:"τέσσαρες", rom:"tessares", en:"four",               emoji:"4️⃣"},
+    {greek:"πέντε",    rom:"pente",    en:"five",               emoji:"5️⃣"},
+    {greek:"δέκα",     rom:"deka",     en:"ten",                emoji:"🔟"},
+    {greek:"ὥρα",      rom:"hōra",     en:"hour",               emoji:"⏰"},
+    {greek:"χρόνος",   rom:"chronos",  en:"time",               emoji:"⌛"},
+    {greek:"ἔτος",     rom:"etos",     en:"year",               emoji:"📅"},
+    {greek:"πρῶτος",   rom:"prōtos",   en:"first",              emoji:"🥇"},
+    {greek:"ἔσχατος",  rom:"eschatos", en:"last",               emoji:"🏁"},
+    {greek:"νῦν",      rom:"nyn",      en:"now",                emoji:"⚡"},
+    {greek:"τότε",     rom:"tote",     en:"then / at that time",emoji:"⏪"},
+    {greek:"πάλιν",    rom:"palin",    en:"again",              emoji:"🔄"},
+    {greek:"ἀεί",      rom:"aei",      en:"always / forever",   emoji:"♾️"},
+  ]},
+  {id:"lesson6",title:"Lesson 6",subtitle:"Feelings & Character",emoji:"💛",color:"#C0392B",border:"#f5c6c2",words:[
+    {greek:"ἐλπίς",      rom:"elpis",      en:"hope",             emoji:"🌅"},
+    {greek:"ἀλήθεια",    rom:"alētheia",   en:"truth",            emoji:"💎"},
+    {greek:"δικαιοσύνη", rom:"dikaiosynē", en:"righteousness",    emoji:"⚖️"},
+    {greek:"σοφία",      rom:"sophia",     en:"wisdom",           emoji:"🦉"},
+    {greek:"δύναμις",    rom:"dynamis",    en:"power / strength", emoji:"💪"},
+    {greek:"φόβος",      rom:"phobos",     en:"fear",             emoji:"😨"},
+    {greek:"λύπη",       rom:"lypē",       en:"grief / sorrow",   emoji:"😢"},
+    {greek:"εὐχαριστία", rom:"eucharistia",en:"thankfulness",     emoji:"🙌"},
+    {greek:"μακάριος",   rom:"makarios",   en:"blessed / happy",  emoji:"😇"},
+    {greek:"ἅγιος",      rom:"hagios",     en:"holy",             emoji:"✨"},
+    {greek:"καλός",      rom:"kalos",      en:"good / beautiful", emoji:"😍"},
+    {greek:"κακός",      rom:"kakos",      en:"bad / evil",       emoji:"😠"},
+    {greek:"ἀγαθός",     rom:"agathos",    en:"good / virtuous",  emoji:"🌟"},
+    {greek:"μέγας",      rom:"megas",      en:"great / large",    emoji:"🐘"},
+    {greek:"μικρός",     rom:"mikros",     en:"small / little",   emoji:"🐭"},
+  ]},
+  {id:"lesson7",title:"Lesson 7",subtitle:"Animals & Nature",emoji:"🌿",color:"#27AE60",border:"#b7e4c7",words:[
+    {greek:"πρόβατον",  rom:"probaton",  en:"sheep",           emoji:"🐑"},
+    {greek:"ἀρνίον",    rom:"arnion",    en:"lamb",            emoji:"🐣"},
+    {greek:"ἄμπελος",   rom:"ampelos",   en:"vine / grapevine",emoji:"🍇"},
+    {greek:"ὄφις",      rom:"ophis",     en:"snake / serpent", emoji:"🐍"},
+    {greek:"περιστερά", rom:"peristera", en:"dove / pigeon",   emoji:"🕊️"},
+    {greek:"λέων",      rom:"leōn",      en:"lion",            emoji:"🦁"},
+    {greek:"ἵππος",     rom:"hippos",    en:"horse",           emoji:"🐎"},
+    {greek:"δένδρον",   rom:"dendron",   en:"tree",            emoji:"🌳"},
+    {greek:"καρπός",    rom:"karpos",    en:"fruit",           emoji:"🍎"},
+    {greek:"σπόρος",    rom:"sporos",    en:"seed",            emoji:"🌱"},
+    {greek:"ἄνεμος",    rom:"anemos",    en:"wind",            emoji:"💨"},
+    {greek:"σκοτία",    rom:"skotia",    en:"darkness",        emoji:"🌑"},
+    {greek:"χόρτος",    rom:"chortos",   en:"grass / hay",     emoji:"🌿"},
+    {greek:"ἀστήρ",     rom:"astēr",     en:"star",            emoji:"⭐"},
+    {greek:"ἥλιος",     rom:"hēlios",    en:"sun",             emoji:"☀️"},
+  ]},
+  {id:"lesson8",title:"Lesson 8",subtitle:"Reading the Bible",emoji:"📜",color:"#8B5E3C",border:"#e8d5c0",words:[
+    {greek:"ἀρχή",        rom:"archē",       en:"beginning",          emoji:"🌅"},
+    {greek:"ποιέω",       rom:"poieō",       en:"I make / do",        emoji:"🔨"},
+    {greek:"ὁράω",        rom:"horaō",       en:"I see / perceive",   emoji:"👁️"},
+    {greek:"ἐρωτάω",      rom:"erōtaō",      en:"I ask",              emoji:"🙋"},
+    {greek:"ἀποκρίνομαι", rom:"apokrinomai", en:"I answer",           emoji:"💬"},
+    {greek:"δίδωμι",      rom:"didōmi",      en:"I give",             emoji:"🎁"},
+    {greek:"λαμβάνω",     rom:"lambanō",     en:"I receive / take",   emoji:"🤲"},
+    {greek:"ἀγαπάω",      rom:"agapaō",      en:"I love",             emoji:"❤️"},
+    {greek:"σῴζω",        rom:"sōzō",        en:"I save",             emoji:"🛡️"},
+    {greek:"μένω",        rom:"menō",        en:"I remain / stay",    emoji:"🏠"},
+    {greek:"ἐν",          rom:"en",          en:"in / among",         emoji:"📍"},
+    {greek:"εἰς",         rom:"eis",         en:"into / to",          emoji:"➡️"},
+    {greek:"ἐκ",          rom:"ek",          en:"out of / from",      emoji:"⬅️"},
+    {greek:"πρός",        rom:"pros",        en:"toward / with",      emoji:"🤝"},
+    {greek:"περί",        rom:"peri",        en:"about / around",     emoji:"🔄"},
+  ]},
+  {id:"lesson9",title:"Lesson 9",subtitle:"Body & Health",emoji:"🧍",color:"#E91E8C",border:"#f7b8df",words:[
+    {greek:"σῶμα",        rom:"sōma",        en:"body",               emoji:"🧍"},
+    {greek:"κεφαλή",      rom:"kephalē",     en:"head",               emoji:"🗣️"},
+    {greek:"χείρ",        rom:"cheir",       en:"hand",               emoji:"🤚"},
+    {greek:"πούς",        rom:"pous",        en:"foot",               emoji:"🦶"},
+    {greek:"ὀφθαλμός",    rom:"ophthalmos",  en:"eye",                emoji:"👁️"},
+    {greek:"οὖς",         rom:"ous",         en:"ear",                emoji:"👂"},
+    {greek:"στόμα",       rom:"stoma",       en:"mouth",              emoji:"👄"},
+    {greek:"καρδία",      rom:"kardia",      en:"heart",              emoji:"❤️"},
+    {greek:"ψυχή",        rom:"psychē",      en:"soul / life",        emoji:"🕊️"},
+    {greek:"πνεῦμα",      rom:"pneuma",      en:"spirit / breath",   emoji:"💨"},
+    {greek:"νόσος",       rom:"nosos",       en:"sickness / disease", emoji:"🤒"},
+    {greek:"ὑγιής",       rom:"hygiēs",      en:"healthy / whole",    emoji:"💪"},
+    {greek:"θεραπεύω",    rom:"therapeuō",   en:"I heal",             emoji:"🏥"},
+    {greek:"κλαίω",       rom:"klaiō",       en:"I weep / cry",       emoji:"😢"},
+    {greek:"χαίρω",       rom:"chairō",      en:"I rejoice",          emoji:"😄"},
+  ]},
+  {id:"lesson10",title:"Lesson 10",subtitle:"Home & Daily Life",emoji:"🏡",color:"#00897B",border:"#b2dfdb",words:[
+    {greek:"τράπεζα",     rom:"trapeza",     en:"table",              emoji:"🪑"},
+    {greek:"κλίνη",       rom:"klinē",       en:"bed",                emoji:"🛏️"},
+    {greek:"θύρα",        rom:"thyra",       en:"door",               emoji:"🚪"},
+    {greek:"ὁδός",        rom:"hodos",       en:"road / way",         emoji:"🛣️"},
+    {greek:"ἀγρός",       rom:"agros",       en:"field",              emoji:"🌾"},
+    {greek:"πλοῖον",      rom:"ploion",      en:"boat / ship",        emoji:"⛵"},
+    {greek:"λίθος",       rom:"lithos",      en:"stone / rock",       emoji:"🪨"},
+    {greek:"πῦρ",         rom:"pyr",         en:"fire",               emoji:"🔥"},
+    {greek:"λύχνος",      rom:"lychnos",     en:"lamp / lantern",     emoji:"🪔"},
+    {greek:"οἶνος",       rom:"oinos",       en:"wine",               emoji:"🍷"},
+    {greek:"ἰχθύς",       rom:"ichthys",     en:"fish",               emoji:"🐟"},
+    {greek:"ἐσθίω",       rom:"esthiō",      en:"I eat",              emoji:"🍽️"},
+    {greek:"πίνω",        rom:"pinō",        en:"I drink",            emoji:"🥤"},
+    {greek:"καθίζω",      rom:"kathizō",     en:"I sit",              emoji:"💺"},
+    {greek:"ἐγείρω",      rom:"egeirō",      en:"I raise up / wake",  emoji:"☀️"},
+  ]},
+  {id:"lesson11",title:"Lesson 11",subtitle:"The Church",emoji:"⛪",color:"#5C6BC0",border:"#c5cae9",words:[
+    {greek:"ἐκκλησία",    rom:"ekklēsia",    en:"church / assembly",  emoji:"⛪"},
+    {greek:"ἀπόστολος",   rom:"apostolos",   en:"apostle / messenger",emoji:"✉️"},
+    {greek:"προφήτης",    rom:"prophētēs",   en:"prophet",            emoji:"📣"},
+    {greek:"εὐαγγέλιον",  rom:"euangelion",  en:"gospel / good news", emoji:"📰"},
+    {greek:"βασιλεία",    rom:"basileia",    en:"kingdom",            emoji:"👑"},
+    {greek:"διδάσκαλος",  rom:"didaskalos",  en:"teacher",            emoji:"👩‍🏫"},
+    {greek:"ἱερόν",       rom:"hieron",      en:"temple",             emoji:"🏛️"},
+    {greek:"προσευχή",    rom:"proseuchē",   en:"prayer",             emoji:"🙏"},
+    {greek:"βαπτίζω",     rom:"baptizō",     en:"I baptise",          emoji:"💧"},
+    {greek:"κηρύσσω",     rom:"kēryssō",     en:"I proclaim / preach",emoji:"📢"},
+    {greek:"διδάσκω",     rom:"didaskō",     en:"I teach",            emoji:"📖"},
+    {greek:"ἁμαρτία",     rom:"hamartia",    en:"sin",                emoji:"⚠️"},
+    {greek:"συγχωρέω",    rom:"synchōreō",   en:"I forgive",          emoji:"🕊️"},
+    {greek:"δόξα",        rom:"doxa",        en:"glory",              emoji:"✨"},
+    {greek:"ἁγιασμός",    rom:"hagiasmos",   en:"holiness",           emoji:"⭐"},
+  ]},
+  {id:"lesson12",title:"Lesson 12",subtitle:"Key NT Verbs",emoji:"⚡",color:"#D84315",border:"#ffccbc",words:[
+    {greek:"εἰμί",        rom:"eimi",        en:"I am",               emoji:"👤"},
+    {greek:"ἔρχομαι",     rom:"erchomai",    en:"I come / go",        emoji:"🚶"},
+    {greek:"ὑπάγω",       rom:"hypagō",      en:"I go away",          emoji:"👋"},
+    {greek:"εὑρίσκω",     rom:"heuriskō",    en:"I find",             emoji:"🔍"},
+    {greek:"γινώσκω",     rom:"ginōskō",     en:"I know",             emoji:"🧠"},
+    {greek:"οἶδα",        rom:"oida",        en:"I know (deeply)",    emoji:"💡"},
+    {greek:"πιστεύω",     rom:"pisteuō",     en:"I believe / trust",  emoji:"🙌"},
+    {greek:"ἀκούω",       rom:"akouō",       en:"I hear / listen",    emoji:"👂"},
+    {greek:"λαλέω",       rom:"laleō",       en:"I speak / talk",     emoji:"💬"},
+    {greek:"σπεύδω",      rom:"speudō",      en:"I hurry / hasten",   emoji:"💨"},
+    {greek:"γράφω",       rom:"graphō",      en:"I write",            emoji:"✍️"},
+    {greek:"ἀναγινώσκω",  rom:"anaginōskō",  en:"I read",             emoji:"📖"},
+    {greek:"ὑπακούω",     rom:"hypakouō",    en:"I obey",             emoji:"✅"},
+    {greek:"ἀκολουθέω",   rom:"akoloutheō",  en:"I follow",           emoji:"👣"},
+    {greek:"μαρτυρέω",    rom:"martyreō",    en:"I witness / testify",emoji:"🗣️"},
+    {greek:"εὐλογέω",     rom:"eulogeō",     en:"I bless",            emoji:"🙏"},
+    {greek:"προσκυνέω",   rom:"proskyneō",   en:"I worship",          emoji:"🌟"},
+  ]},
+  {id:"lesson13",title:"Lesson 13",subtitle:"Family & Relationships",emoji:"👨‍👩‍👧",color:"#6D4C41",border:"#d7ccc8",words:[
+    {greek:"πατήρ",      rom:"patēr",      en:"father",             emoji:"👨"},
+    {greek:"μήτηρ",      rom:"mētēr",      en:"mother",             emoji:"👩"},
+    {greek:"υἱός",       rom:"huios",      en:"son",                emoji:"👦"},
+    {greek:"θυγάτηρ",    rom:"thygatēr",   en:"daughter",           emoji:"👧"},
+    {greek:"ἀδελφή",     rom:"adelphē",    en:"sister",             emoji:"👧"},
+    {greek:"τέκνον",     rom:"teknon",     en:"child",              emoji:"🧒"},
+    {greek:"ἄνθρωπος",   rom:"anthrōpos",  en:"person / human",     emoji:"🧑"},
+    {greek:"ἀνήρ",       rom:"anēr",       en:"man / husband",      emoji:"👨"},
+    {greek:"γυνή",       rom:"gynē",       en:"woman / wife",       emoji:"👩"},
+    {greek:"φίλος",      rom:"philos",     en:"friend",             emoji:"🤝"},
+    {greek:"ἐχθρός",     rom:"echthros",   en:"enemy",              emoji:"⚔️"},
+    {greek:"δοῦλος",     rom:"doulos",     en:"servant / slave",    emoji:"🙇"},
+    {greek:"κύριος",     rom:"kyrios",     en:"lord / master",      emoji:"👑"},
+    {greek:"βασιλεύς",   rom:"basileus",   en:"king",               emoji:"🤴"},
+    {greek:"ἄγγελος",    rom:"angelos",    en:"angel / messenger",  emoji:"😇"},
+    {greek:"ὄχλος",      rom:"ochlos",     en:"crowd / multitude",  emoji:"👥"},
+    {greek:"λαός",       rom:"laos",       en:"people / nation",    emoji:"🌍"},
+    {greek:"ἔθνος",      rom:"ethnos",     en:"nation / Gentiles",  emoji:"🗺️"},
+    {greek:"ἀγαπητός",   rom:"agapētos",   en:"beloved / dear",     emoji:"💛"},
+    {greek:"πλησίον",    rom:"plēsion",    en:"neighbour",          emoji:"🏘️"},
+  ]},
+];
+const VOCAB = VOCAB_LESSONS.flatMap(l => l.words);
+
+const SECRET_SCROLLS = [
+  {greek:"σοφία", rom:"sophia",  en:"wisdom",   emoji:"🦉", hint:"Unlock by getting a perfect alphabet quiz!"},
+  {greek:"δόξα",  rom:"doxa",    en:"glory",    emoji:"✨", hint:"Unlock by getting a perfect alphabet quiz!"},
+  {greek:"ἐλπίς", rom:"elpis",   en:"hope",     emoji:"🌅", hint:"Unlock by getting a perfect vocabulary quiz!"},
+  {greek:"καρδία",rom:"kardia",  en:"heart",    emoji:"💜", hint:"Unlock by getting a perfect vocabulary quiz!"},
+  {greek:"ψυχή",  rom:"psychē",  en:"soul/life",emoji:"🕊️", hint:"Unlock by getting 5 perfect scores in total!"},
+];
+
+const GRAMMAR = [
+  {id:"engverbs",title:"English Verbs & Greek Verbs",emoji:"🔍",steps:[
+    {q:"First — what IS a verb?",d:"A verb is an ACTION word or a STATE of being!\n\nAction verbs:\n✏️ write · 🏃 run · 👁️ see · 💬 speak\n\nBeing verbs:\n😊 am · is · are · was · were\n\nWithout verbs, nothing happens in a sentence!"},
+    {q:"In English, the verb barely changes...",d:"Watch what happens with 'love':\n\nI love → you love → we love\n(almost no change!)\n\nOnly one change in English:\nhe love → he loves ← adds 's'\n\nEnglish relies on the PRONOUN (I / you / he)\nto tell us who is doing the action."},
+    {q:"Greek is totally different — the verb ITSELF changes!",d:"In Greek, the verb ending tells you everything!\n\nἀγαπ-ῶ = I love      (ending: -ῶ)\nἀγαπ-ᾷς = you love   (ending: -ᾷς)\nἀγαπ-ᾷ = he/she loves (ending: -ᾷ)\n\nNo need to say 'I' or 'he' — the ending does the job!\nThe ROOT ἀγαπ- always means love."},
+    {q:"Greek verbs have 5 things to identify — this is called PARSING! 🔍",d:"When we PARSE a Greek verb, we answer 5 questions:\n\n1️⃣ PERSON — who? (1st / 2nd / 3rd)\n2️⃣ NUMBER — how many? (singular / plural)\n3️⃣ TENSE — when? (present / past / future)\n4️⃣ VOICE — active or passive?\n5️⃣ MOOD — is it a fact, command, or wish?\n\nLet's learn each one!"},
+    {q:"1️⃣ PERSON — Who is doing the action?",d:"1st Person = the speaker\n   Singular: I love\n   Plural: we love\n\n2nd Person = the listener\n   Singular: you love\n   Plural: you all love\n\n3rd Person = someone else\n   Singular: he / she / it loves\n   Plural: they love\n\nIn Greek, the verb ending tells you all of this!"},
+    {q:"2️⃣ NUMBER — Singular or Plural?",d:"Singular = one person doing the action\nPlural = more than one person\n\nλέγ-ω = I say         (1st singular)\nλέγ-ομεν = we say     (1st plural)\n\nλέγ-εις = you say     (2nd singular)\nλέγ-ετε = you all say  (2nd plural)\n\nλέγ-ει = he/she says  (3rd singular)\nλέγ-ουσι = they say   (3rd plural)"},
+    {q:"3️⃣ TENSE — When does the action happen?",d:"Greek has several tenses — here are the main ones:\n\n⏩ PRESENT — happening right now\n   λύω = I am loosing / I loose\n\n⏪ AORIST — happened once in the past\n   ἔλυσα = I loosed\n\n⏫ PERFECT — happened and still matters now\n   λέλυκα = I have loosed\n\nKoine Greek mostly uses Present & Aorist — you'll see these everywhere in the NT!"},
+    {q:"4️⃣ VOICE — Active or Passive?",d:"ACTIVE VOICE = the subject DOES the action\n   ὁ θεός ἀγαπᾷ = God loves\n   (God is doing the loving)\n\nPASSIVE VOICE = the subject RECEIVES the action\n   ὁ κόσμος ἠγαπήθη = the world was loved\n   (the world is being loved by someone else)\n\nMIDDLE VOICE = the subject acts on itself or for itself\n   (Greek has this — English mostly doesn't!)"},
+    {q:"5️⃣ MOOD — What kind of statement is it?",d:"INDICATIVE — stating a fact\n   ὁ θεός ἀγαπᾷ = God loves  ✅ (it's true!)\n\nIMPERATIVE — giving a command\n   ἀγάπα! = Love! (a command)\n\nSUBJUNCTIVE — expressing possibility or purpose\n   ἵνα ἀγαπῶμεν = so that we may love\n\nFor beginners, most NT verses use the INDICATIVE — straightforward facts!"},
+    {q:"Now let's PARSE a real verb! 🎉",d:"The verb: λύει\n\n📖 λύ- is the root = to loosen / untie\n\nParsing λύει:\n1️⃣ Person:  3rd (not I or you — someone else)\n2️⃣ Number:  Singular (one person)\n3️⃣ Tense:   Present (happening now)\n4️⃣ Voice:   Active (doing the action)\n5️⃣ Mood:    Indicative (stating a fact)\n\n✅ Translation: 'He/she loosens' or 'He is loosing'"},
+    {q:"Try parsing this one yourself! 🧠",d:"The verb: ἀγαπῶμεν\n\nHint — the root is ἀγαπ- (love)\nHint — ομεν / ῶμεν endings = WE\n\nParsing:\n1️⃣ Person:  1st\n2️⃣ Number:  Plural\n3️⃣ Tense:   Present\n4️⃣ Voice:   Active\n5️⃣ Mood:    Indicative\n\n✅ Translation: 'We love'\n\n1 John 4:7 starts with exactly this word:\nἀγαπῶμεν ἀλλήλους = Let us love one another!"},
+  ]},
+  {id:"articles",title:"The Word for 'The'",emoji:"📌",steps:[
+    {q:"In Greek, 'the' changes depending on the noun!",d:"Masculine: ὁ (ho)\nFeminine: ἡ (hē)\nNeuter: τό (to)"},
+    {q:"Masculine nouns use ὁ (ho):",d:"ὁ λόγος = THE word\n(ho logos)\n\nὁ θεός = THE God\n(ho theos)"},
+    {q:"Feminine nouns use ἡ (hē):",d:"ἡ ζωή = THE life\n(hē zōē)\n\nἡ εἰρήνη = THE peace\n(hē eirēnē)"},
+    {q:"Neuter nouns use τό (to):",d:"τό φῶς = THE light\n(to phōs)\n\nτό ὕδωρ = THE water\n(to hydōr)"},
+    {q:"Let's practise! Can you work these out?",d:"ὁ ἄρτος = THE ___?\n(ho artos)\n\nἡ ἀγάπη = THE ___?\n(hē agapē)\n\nAnswers: bread · love!"},
+  ]},
+  {id:"nouns",title:"English Nouns & Greek Nouns",emoji:"🏺",steps:[
+    {q:"First — what IS a noun?",d:"A noun is a PERSON, PLACE, THING, or IDEA!\n\nPersons: 👦 boy · 👧 girl · 👑 king · 🧑‍🏫 teacher\nPlaces: 🏙️ city · 🌊 sea · ⛪ church · 🏡 house\nThings: 📖 book · 🍞 bread · 💡 light · 💧 water\nIdeas: ❤️ love · 🕊️ peace · 🙌 faith · ✨ glory\n\nNouns are everywhere in the New Testament!"},
+    {q:"In English, nouns barely change...",d:"English nouns only change for ONE reason:\n\nTo show singular or plural:\n  dog → dogs\n  child → children\n  word → words\n\nEnglish uses little helper words to show everything else:\n  the dog · a dog · of the dog · to the dog\n  (we add 'the', 'a', 'of', 'to' around the noun)"},
+    {q:"Greek nouns carry MORE information in their endings!",d:"In Greek, the noun ending can show:\n\n1️⃣ GENDER — masculine, feminine, or neuter\n2️⃣ NUMBER — singular or plural\n3️⃣ CASE — what job the noun is doing in the sentence\n\nThis means Greek word order is very flexible —\nyou can move words around because the endings\nalready tell you what everything is doing!"},
+    {q:"1️⃣ GENDER — every noun is masculine, feminine, or neuter",d:"In Greek EVERY noun has a gender — even things!\n\n🔵 Masculine: ὁ λόγος (the word)\n                ὁ θεός (God)\n                ὁ κόσμος (the world)\n\n🔴 Feminine:  ἡ ζωή (life)\n               ἡ ἀγάπη (love)\n               ἡ εἰρήνη (peace)\n\n⚪ Neuter:    τό φῶς (light)\n               τό ὕδωρ (water)\n               τό τέκνον (child)\n\nThe little word 'the' (ὁ / ἡ / τό) tells you the gender!"},
+    {q:"2️⃣ NUMBER — singular and plural",d:"Like English, Greek nouns change for singular and plural:\n\nSingular → Plural:\nλόγος → λόγοι       (word → words)\nζωή → ζωαί          (life → lives)\nτέκνον → τέκνα      (child → children)\n\nThe plural article changes too:\nὁ → οἱ   (masculine: the → the [plural])\nἡ → αἱ   (feminine)\nτό → τά  (neuter)\n\nτά τέκνα = THE children\nοἱ λόγοι = THE words"},
+    {q:"3️⃣ CASE — the most important Greek idea! 🔑",d:"CASE tells you what JOB the noun is doing.\n\nIn English we use word ORDER and little words:\n  'The dog bites the man' vs 'The man bites the dog'\n  (order tells us who bites who!)\n\nIn Greek, the noun ENDING tells you the job —\nso word order doesn't need to be fixed!\n\nGreek has 5 main cases. Let's learn them!"},
+    {q:"The 5 Cases — Case 1: NOMINATIVE 🟦",d:"The NOMINATIVE case = the SUBJECT of the sentence\nThe noun doing the action!\n\nλόγος (logos) = word [nominative]\nὁ λόγος ἦν ἐν ἀρχῇ\n= THE WORD was in the beginning\n(John 1:1 — λόγος is the subject!)\n\nθεός (theos) = God [nominative]\nὁ θεός ἀγαπᾷ\n= GOD loves\n(God is the subject doing the loving)"},
+    {q:"Case 2: GENITIVE 🟩 — the 'OF' case",d:"The GENITIVE case = ownership, relationship\nUsually translated with 'OF'\n\nλόγου (logou) = of the word\nθεοῦ (theou) = of God\n\nReal examples:\nυἱὸς θεοῦ = Son OF GOD\n(θεοῦ is genitive — belonging to God)\n\nβασιλεία τῶν οὐρανῶν\n= kingdom OF THE heavens\n(οὐρανῶν is genitive plural)\n\nSpot genitive endings: usually -ου, -ης, -ων"},
+    {q:"Case 3: DATIVE 🟨 — the 'TO/FOR' case",d:"The DATIVE case = indirect object\nThe one receiving — 'TO' or 'FOR' someone\n\nλόγῳ (logō) = to/for the word\nθεῷ (theō) = to/for God\n\nReal examples:\nδόξα ἐν ὑψίστοις θεῷ\n= Glory TO GOD in the highest!\n(Luke 2:14 — θεῷ is dative)\n\nπιστεύετε εἰς θεόν, καὶ εἰς ἐμὲ πιστεύετε\n= Believe in God, and believe in me\n\nSpot dative endings: usually -ῳ, -ῃ, -οις, -αις"},
+    {q:"Case 4: ACCUSATIVE 🟥 — the 'direct object' case",d:"The ACCUSATIVE case = the direct object\nThe noun that RECEIVES the action directly\n\nλόγον (logon) = the word [object]\nθεόν (theon) = God [object]\n\nReal examples:\nὁ θεὸς ἠγάπησεν τὸν κόσμον\n= God loved THE WORLD\n(John 3:16 — κόσμον is accusative, receiving the love)\n\nὁρᾶτε τὸν υἱόν\n= You see THE SON\n(υἱόν is accusative — receiving the seeing)\n\nSpot accusative: usually -ον, -ην, -ους"},
+    {q:"Case 5: VOCATIVE 📣 — the 'calling out' case",d:"The VOCATIVE case = direct address\nWhen you call out TO someone by name!\n\nκύριε! (kyrie!) = O Lord!\nπάτερ! (pater!) = Father!\n\nReal examples:\nκύριε, σῶσόν με!\n= Lord, save me!\n(Matthew 14:30 — Peter sinking!)\n\nπάτερ ἡμῶν ὁ ἐν τοῖς οὐρανοῖς\n= Our Father who is in heaven\n(Matthew 6:9 — the Lord's Prayer!)\n\nThe vocative is easy — it's always used when someone is being spoken to!"},
+    {q:"Parsing a noun — let's put it all together! 🎉",d:"When we PARSE a noun we identify 3 things:\n\n1️⃣ GENDER — masculine / feminine / neuter\n2️⃣ NUMBER — singular / plural\n3️⃣ CASE — nominative / genitive / dative / accusative / vocative\n\nLet's parse: λόγον\n\n1️⃣ Gender:  Masculine\n2️⃣ Number:  Singular\n3️⃣ Case:    Accusative (direct object)\n\n✅ 'the word' [receiving the action]\nAs in: ἐν ἀρχῇ ἦν ὁ λόγος → ὁ λόγον ἔγραψα\n= I wrote the word"},
+    {q:"Try parsing these yourself! 🧠",d:"1. θεοῦ\n   Clue: ends in -ου → genitive!\n   ✅ Masculine · Singular · Genitive\n   = 'of God'\n\n2. τέκνα\n   Clue: neuter plural ends in -α!\n   ✅ Neuter · Plural · Nominative or Accusative\n   = 'children'\n\n3. κύριε\n   Clue: someone is being called!\n   ✅ Masculine · Singular · Vocative\n   = 'O Lord!'\n\nYou're thinking like a Greek scholar! 🏺"},
+  ]},
+  {id:"verbs",title:"Simple Verbs",emoji:"⚡",steps:[
+    {q:"Greek verbs show WHO is doing the action!",d:"The ending of the verb tells you the person:\nI / you / he / she / we / they"},
+    {q:"The ending changes for each person:",d:"ἀγαπάω = I love\nἀγαπᾷς = you love\nἀγαπᾷ = he / she loves"},
+    {q:"More verb endings:",d:"ἀγαπῶμεν = we love\nἀγαπᾶτε = you all love\nἀγαπῶσι = they love"},
+    {q:"Try saying this sentence:",d:"ὁ θεός ἀγαπᾷ\n(ho theos agapa)\n\n= God loves!"},
+    {q:"Now try building your own!",d:"ὁ μαθητής ___ (believes)\nHint: πιστεύω = I believe\nSo: πιστεύει = he/she believes!\n\nὁ μαθητής πιστεύει\n= The student believes!"},
+  ]},
+  {id:"plural",title:"Plural Nouns",emoji:"📚",steps:[
+    {q:"Making nouns plural in Greek — more than one!",d:"In English: dog → dogs\nIn Greek, the ending changes too!"},
+    {q:"Masculine plurals often end in -οι (-oi):",d:"ἀδελφός → ἀδελφοί\n(one brother → brothers)\n\nλόγος → λόγοι\n(one word → words)"},
+    {q:"Feminine plurals often end in -αι (-ai):",d:"ἡμέρα → ἡμέραι\n(one day → days)\n\nχαρά → χαραί\n(one joy → joys)"},
+    {q:"Neuter plurals often end in -α (-a):",d:"τέκνον → τέκνα\n(one child → children)\n\nσάββατον → σάββατα\n(one sabbath → sabbaths)"},
+    {q:"The word 'the' changes too in the plural!",d:"Masculine: ὁ → οἱ  (ho → hoi)\nFeminine: ἡ → αἱ  (hē → hai)\nNeuter: τό → τά  (to → ta)\n\nοἱ ἀδελφοί = THE brothers\nτά τέκνα = THE children"},
+  ]},
+  {id:"tobe",title:"The Verb 'To Be'",emoji:"🌟",steps:[
+    {q:"The most important Greek verb — εἰμί (eimi)!",d:"εἰμί means 'I am'\nIt's used ALL the time in the New Testament!"},
+    {q:"Here are all the forms:",d:"εἰμί = I am\nεἶ = you are\nἐστίν = he / she / it is"},
+    {q:"The plural forms:",d:"ἐσμέν = we are\nἐστέ = you all are\nεἰσίν = they are"},
+    {q:"Jesus used this verb to say amazing things!",d:"ἐγώ εἰμι ἡ ὁδός\n(egō eimi hē hodos)\n= I am THE WAY!\n\nἐγώ εἰμι τό φῶς\n(egō eimi to phōs)\n= I am THE LIGHT!"},
+    {q:"Can you translate this?",d:"ὁ θεός ἀγάπη ἐστίν\n(ho theos agapē estin)\n\nHint: θεός = God\nἀγάπη = love\nἐστίν = is\n\nAnswer: God IS love! (1 John 4:8)"},
+  ]},
+  {id:"prepositions",title:"Prepositions",emoji:"🗺️",steps:[
+    {q:"Prepositions tell us WHERE or HOW something happens!",d:"In English: in, from, to, with, about\nIn Greek these are short little words!"},
+    {q:"ἐν (en) means IN or AMONG:",d:"ἐν ἀρχῇ = in the beginning\n(en archē)\n\nἐν τῷ οἴκῳ = in the house\n(en tō oikō)\n\nThis is the very first word of John 1:1!"},
+    {q:"εἰς (eis) means INTO or TO:",d:"εἰς τὴν πόλιν = into the city\n(eis tēn polin)\n\nεἰς τὸν οὐρανόν = to heaven\n(eis ton ouranon)"},
+    {q:"ἐκ (ek) means OUT OF or FROM:",d:"ἐκ τοῦ οἴκου = out of the house\n(ek tou oikou)\n\nἐκ νεκρῶν = from the dead\n(ek nekrōn)"},
+    {q:"πρός (pros) means TOWARD or WITH:",d:"πρός τὸν θεόν = toward God / with God\n(pros ton theon)\n\nJohn 1:1 says:\nὁ λόγος ἦν πρός τὸν θεόν\n= The Word was WITH God!"},
+  ]},
+  {id:"adjectives",title:"Adjectives",emoji:"🎨",steps:[
+    {q:"Adjectives describe nouns — they match the noun's gender!",d:"In English: a GOOD word\nIn Greek: the word ἀγαθός matches the noun!"},
+    {q:"Masculine adjectives end in -ος:",d:"ἀγαθός ἄνθρωπος\n(agathos anthrōpos)\n= a good person\n\nμέγας λόγος\n(megas logos)\n= a great word"},
+    {q:"Feminine adjectives end in -η or -α:",d:"ἁγία ἐκκλησία\n(hagia ekklēsia)\n= a holy church\n\nμεγάλη χαρά\n(megalē chara)\n= great joy!"},
+    {q:"Neuter adjectives end in -ον:",d:"ἅγιον πνεῦμα\n(hagion pneuma)\n= Holy Spirit!\n\nκαλόν τέκνον\n(kalon teknon)\n= a good child"},
+    {q:"You already know lots of adjectives!",d:"μακάριος = blessed\nκαλός = good / beautiful\nκακός = bad / evil\nμέγας = great\nμικρός = small\nἅγιος = holy\n\nThese all change ending to match their noun!"},
+  ]},
+  {id:"sentences",title:"Reading Sentences",emoji:"📜",steps:[
+    {q:"You've learned so much — now let's READ real Greek!",d:"Greek word order is flexible.\nThe verb ending tells you who's doing what,\nso words can move around!"},
+    {q:"John 1:1 — one of the most famous verses!",d:"Ἐν ἀρχῇ ἦν ὁ λόγος\n(En archē ēn ho logos)\n\nἐν = in\nἀρχῇ = beginning\nἦν = was\nὁ λόγος = the word\n\n= In the beginning was the Word!"},
+    {q:"John 3:16 — God's famous promise!",d:"ὁ θεός ἠγάπησεν τὸν κόσμον\n(ho theos ēgapēsen ton kosmon)\n\nθεός = God\nἠγάπησεν = loved\nκόσμον = world\n\n= God loved the world!"},
+    {q:"1 John 4:8 — Love is who God is!",d:"ὁ θεός ἀγάπη ἐστίν\n(ho theos agapē estin)\n\nθεός = God\nἀγάπη = love\nἐστίν = is\n\n= God IS love!"},
+    {q:"Matthew 5:3 — The Beatitudes!",d:"μακάριοι οἱ πτωχοί τῷ πνεύματι\n(Makarioi hoi ptōchoi tō pneumati)\n\nμακάριοι = blessed\nπτωχοί = poor\nπνεύματι = in spirit\n\n= Blessed are the poor in spirit!"},
+  ]},
+];
+
+const AVATARS = ["🦘","🐨","🐊","🦜","🦁","🐘","🦒","🦓","🦏","🐄","🐑","🐖","🐎","🐔","🐻","🐺"];
+
+const SHOP_ITEMS = [
+  // Hats
+  {id:"hat_straw",   name:"Straw Hat",    emoji:"👒", price:20,  slot:"hat",  desc:"A breezy summer hat!"},
+  {id:"hat_cap",     name:"Cool Cap",     emoji:"🧢", price:15,  slot:"hat",  desc:"Feeling sporty!"},
+  {id:"hat_grad",    name:"Scholar Cap",  emoji:"🎓", price:40,  slot:"hat",  desc:"For the top student!"},
+  {id:"hat_crown",   name:"Royal Crown",  emoji:"👑", price:60,  slot:"hat",  desc:"Fit for a Greek ruler!"},
+  {id:"hat_top",     name:"Top Hat",      emoji:"🎩", price:35,  slot:"hat",  desc:"Very distinguished!"},
+  {id:"hat_party",   name:"Party Hat",    emoji:"🪭", price:10,  slot:"hat",  desc:"Every day is a party!"},
+  // Accessories
+  {id:"acc_star",    name:"Gold Star",    emoji:"⭐", price:15,  slot:"acc",  desc:"You're a star!"},
+  {id:"acc_bow",     name:"Bow",          emoji:"🎀", price:20,  slot:"acc",  desc:"Adorable!"},
+  {id:"acc_gem",     name:"Blue Gem",     emoji:"💎", price:50,  slot:"acc",  desc:"Precious and rare!"},
+  {id:"acc_medal",   name:"Medal",        emoji:"🏅", price:30,  slot:"acc",  desc:"A champion's badge!"},
+  {id:"acc_heart",   name:"Heart",        emoji:"❤️", price:25,  slot:"acc",  desc:"Spread the love!"},
+  {id:"acc_bolt",    name:"Lightning",    emoji:"⚡", price:35,  slot:"acc",  desc:"Fast as lightning!"},
+];
+
+const PET_LEVELS = [
+  {num:1, name:"Hatchling",  min:0,   color:"#94a3b8"},
+  {num:2, name:"Cub",        min:30,  color:"#4ade80"},
+  {num:3, name:"Companion",  min:80,  color:"#60a5fa"},
+  {num:4, name:"Champion",   min:160, color:"#f59e0b"},
+  {num:5, name:"Legend",     min:280, color:"#a78bfa"},
+];
+
+const CORRECT_SAYS = [
+  "Εὖγε! That's 'Well done!' in Greek! 🌟",
+  "You're brilliant! ✨",
+  "I'm SO proud of you! 💫",
+  "Nailed it! Keep going! 🎉",
+  "You're a Greek hero! 🏆",
+  "Amazing work! 🌟",
+  "That's my favourite student! ⭐",
+];
+const WRONG_SAYS = [
+  "Oops! We'll get it next time! 💪",
+  "Almost! Don't give up! 🌱",
+  "That's tricky — let's keep going! 🤔",
+  "No worries! Every mistake helps us learn! ❤️",
+  "Nearly! We can do this together! 🐾",
+];
+
+// ── UTILS ────────────────────────────────────────────────────────────────────
+function shuffle(a){const b=[...a];for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}return b;}
+
+function getMastery(prog){
+  if(!prog?.alphabet)return 0;
+  const scores=Object.values(prog.alphabet);
+  const total=ALPHABET.length*3;
+  const earned=scores.reduce((s,v)=>s+Math.min(v,3),0);
+  return Math.round((earned/total)*100);
+}
+function todayStr(){return new Date().toISOString().slice(0,10);}
+function calcStreak(profile){
+  const today=todayStr();
+  const yesterday=new Date(Date.now()-86400000).toISOString().slice(0,10);
+  const last=profile.streak?.lastDate;
+  const count=profile.streak?.count||0;
+  if(last===today)     return{count,lastDate:today,isNew:false};
+  if(last===yesterday) return{count:count+1,lastDate:today,isNew:true};
+  return                     {count:1,lastDate:today,isNew:count>0};
+}
+
+function getPetLevel(profile){
+  const earned=profile.totalCoins||0;
+  let lv=PET_LEVELS[0];
+  for(const l of PET_LEVELS){if(earned>=l.min)lv=l;}
+  const next=PET_LEVELS.find(l=>l.min>earned);
+  const pct=next?Math.round(((earned-lv.min)/(next.min-lv.min))*100):100;
+  return {...lv, next, pct, earned};
+}
+
+function saveProfiles(profiles){store.set("gk_profiles_v2",profiles);}
+function loadProfiles(){return store.get("gk_profiles_v2")||[];}
+
+// ── SHARED UI ────────────────────────────────────────────────────────────────
+function Btn({children,onClick,color="#1B4F8A",light,disabled,style:st,fullWidth}){
+  const [hov,setHov]=useState(false);
+  return <button onClick={onClick} disabled={disabled}
+    onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}
+    style={{padding:"11px 20px",borderRadius:16,border:"none",cursor:disabled?"default":"pointer",
+      fontFamily:"'Fredoka One',cursive",fontSize:16,color:light?color:"white",
+      background:disabled?"#d0d0d0":light?"#fff":`linear-gradient(135deg,${color},${color}bb)`,
+      boxShadow:disabled?"none":"0 4px 14px rgba(0,0,0,0.15)",transition:"all 0.18s",
+      opacity:disabled?0.5:1,transform:hov&&!disabled?"scale(1.03)":"scale(1)",
+      width:fullWidth?"100%":"auto",...st}}>{children}</button>;
+}
+
+function Bar({value,color="#F7C948",label,small}){
+  return <div style={{marginBottom:small?4:8}}>
+    {label&&<div style={{fontSize:13,fontWeight:700,marginBottom:4,color:"#4A3728"}}>{label}</div>}
+    <div style={{background:"rgba(0,0,0,0.1)",borderRadius:20,height:small?10:14,overflow:"hidden"}}>
+      <div style={{width:`${Math.min(value,100)}%`,height:"100%",background:color,borderRadius:20,transition:"width 0.7s ease",
+        display:"flex",alignItems:"center",justifyContent:"flex-end",paddingRight:6}}>
+        {!small&&value>=20&&<span style={{fontSize:9,fontWeight:800,color:"rgba(0,0,0,0.4)"}}>{value}%</span>}
+      </div>
+    </div>
+  </div>;
+}
+
+function Stars({count,max=3}){
+  return <span>{Array.from({length:max}).map((_,i)=>(
+    <span key={i} style={{fontSize:20,color:i<count?"#F7C948":"#e0e0e0"}}>★</span>
+  ))}</span>;
+}
+
+function Confetti({show}){
+  if(!show)return null;
+  const pieces=Array.from({length:32}).map((_,i)=>({
+    left:Math.random()*100,delay:Math.random()*0.7,
+    color:["#F7C948","#E8714A","#4ECDC4","#45B7D1","#96CEB4","#ff8fab"][Math.floor(Math.random()*6)],
+    size:7+Math.random()*9,
+  }));
+  return <div style={{position:"fixed",inset:0,pointerEvents:"none",zIndex:9999}}>
+    {pieces.map((p,i)=><div key={i} style={{position:"absolute",left:`${p.left}%`,top:-10,
+      width:p.size,height:p.size,background:p.color,
+      borderRadius:Math.random()>0.5?"50%":2,
+      animation:`confettiFall 2.2s ease-in ${p.delay}s forwards`}}/>)}
+  </div>;
+}
+
+// ── PET AVATAR ───────────────────────────────────────────────────────────────
+function PetAvatar({profile,size=56,showLevel=true,showName=true,animate=true}){
+  const hat=SHOP_ITEMS.find(i=>i.id===profile.equipped?.hat);
+  const acc=SHOP_ITEMS.find(i=>i.id===profile.equipped?.acc);
+  const lv=getPetLevel(profile);
+  return <div style={{display:"inline-flex",flexDirection:"column",alignItems:"center",gap:2}}>
+    <div style={{position:"relative",display:"inline-block"}}>
+      {hat&&<div style={{fontSize:size*0.45,lineHeight:1,textAlign:"center",marginBottom:-6,display:"block",
+        filter:"drop-shadow(0 1px 2px rgba(0,0,0,0.2))"}}>{hat.emoji}</div>}
+      <div className={animate?"float-slow":""} style={{fontSize:size,lineHeight:1,display:"block",
+        filter:"drop-shadow(0 2px 4px rgba(0,0,0,0.15))"}}>{profile.avatar}</div>
+      {acc&&<div style={{position:"absolute",bottom:-4,right:-6,fontSize:size*0.38,
+        background:"white",borderRadius:"50%",lineHeight:1,padding:2,
+        boxShadow:"0 1px 4px rgba(0,0,0,0.2)"}}>{acc.emoji}</div>}
+    </div>
+    {showName&&profile.petName&&<div style={{fontFamily:"'Fredoka One',cursive",fontSize:13,color:lv.color,
+      textShadow:"0 1px 2px rgba(0,0,0,0.15)",marginTop:2}}>{profile.petName}</div>}
+    {showLevel&&<div style={{fontSize:11,fontWeight:800,color:lv.color,background:"white",
+      borderRadius:10,padding:"2px 8px",boxShadow:"0 1px 4px rgba(0,0,0,0.12)"}}>
+      Lv.{lv.num} {lv.name}
+    </div>}
+  </div>;
+}
+
+// ── PET SPEECH BUBBLE ────────────────────────────────────────────────────────
+function PetSpeech({message,show}){
+  if(!show||!message)return null;
+  return <div className="speech" style={{
+    position:"fixed",bottom:90,right:20,maxWidth:200,
+    background:"white",borderRadius:18,padding:"10px 14px",
+    boxShadow:"0 8px 28px rgba(0,0,0,0.18)",zIndex:1000,
+    fontFamily:"'Nunito',sans-serif",fontSize:14,fontWeight:700,color:"#333",
+    borderBottom:"3px solid #F7C948",
+  }}>
+    {message}
+    <div style={{position:"absolute",bottom:-10,right:24,
+      width:0,height:0,borderLeft:"8px solid transparent",
+      borderRight:"8px solid transparent",borderTop:"10px solid #F7C948"}}/>
+  </div>;
+}
+
+// ── COIN TOAST ───────────────────────────────────────────────────────────────
+function CoinToast({coins,show}){
+  if(!show||!coins)return null;
+  return <div className="speech" style={{
+    position:"fixed",top:80,right:20,
+    background:"linear-gradient(135deg,#F7C948,#F59E0B)",
+    borderRadius:14,padding:"8px 16px",
+    boxShadow:"0 4px 16px rgba(247,201,72,0.4)",zIndex:1001,
+    fontFamily:"'Fredoka One',cursive",fontSize:18,color:"white",
+  }}>
+    +{coins} 🪙
+  </div>;
+}
+
+// ── LEVEL UP BANNER ──────────────────────────────────────────────────────────
+function LevelUpBanner({level,show}){
+  if(!show)return null;
+  return <div style={{position:"fixed",inset:0,display:"flex",alignItems:"center",justifyContent:"center",
+    background:"rgba(0,0,0,0.5)",zIndex:2000,pointerEvents:"none"}}>
+    <div className="level-up" style={{background:"linear-gradient(135deg,#6B3FA0,#9B59B6)",
+      borderRadius:28,padding:"32px 48px",textAlign:"center",boxShadow:"0 20px 60px rgba(0,0,0,0.4)"}}>
+      <div style={{fontSize:60}}>🎉</div>
+      <div style={{fontFamily:"'Fredoka One',cursive",fontSize:28,color:"white",marginTop:8}}>Level Up!</div>
+      <div style={{fontFamily:"'Fredoka One',cursive",fontSize:22,color:"#F7C948",marginTop:4}}>
+        {level?.num && `Level ${level.num}: ${level.name}`}
+      </div>
+    </div>
+  </div>;
+}
+
+// ── SCROLL UNLOCK BANNER ─────────────────────────────────────────────────────
+function ScrollUnlockBanner({scroll,show,onClose}){
+  if(!show||!scroll)return null;
+  return <div style={{position:"fixed",inset:0,display:"flex",alignItems:"center",justifyContent:"center",
+    background:"rgba(0,0,0,0.6)",zIndex:2000}} onClick={onClose}>
+    <div className="pop-in" style={{background:"linear-gradient(135deg,#92400e,#b45309)",
+      borderRadius:28,padding:"32px 40px",textAlign:"center",maxWidth:320,
+      boxShadow:"0 20px 60px rgba(0,0,0,0.5)",border:"3px solid #F7C948"}}>
+      <div style={{fontSize:60,marginBottom:8}}>📜</div>
+      <div style={{fontFamily:"'Fredoka One',cursive",fontSize:22,color:"#F7C948",marginBottom:4}}>Secret Scroll Unlocked!</div>
+      <div style={{fontSize:36,color:"white",fontFamily:"'GFS Didot',serif",margin:"12px 0"}}>{scroll.greek}</div>
+      <div style={{fontSize:16,color:"rgba(255,255,255,0.8)",marginBottom:4}}>({scroll.rom})</div>
+      <div style={{fontFamily:"'Fredoka One',cursive",fontSize:24,color:"white",marginBottom:16}}>{scroll.emoji} {scroll.en}</div>
+      <div style={{fontSize:13,color:"rgba(255,255,255,0.6)"}}>Tap anywhere to continue</div>
+    </div>
+  </div>;
+}
+
+// ── PROFILE SCREEN ────────────────────────────────────────────────────────────
+function ProfileScreen({onSelect}){
+  const [profiles,setProfiles]=useState(loadProfiles);
+  const [step,setStep]=useState(0); // 0=list 1=name 2=avatar 3=petname
+  const [name,setName]=useState("");
+  const [avatar,setAvatar]=useState("🦘");
+  const [petName,setPetName]=useState("");
+
+  function startCreate(){setStep(1);setName("");setAvatar("🦘");setPetName("");}
+  function create(){
+    const p={
+      id:Date.now().toString(),name:name.trim(),avatar,
+      petName:petName.trim()||`${name.trim()}'s Pet`,
+      coins:0,totalCoins:0,
+      ownedItems:[],equipped:{hat:null,acc:null},
+      perfectScores:0,unlockedScrolls:[],
+      progress:{alphabet:{},vocab:{},grammar:{}}
+    };
+    const next=[...profiles,p];
+    saveProfiles(next);setProfiles(next);setStep(0);onSelect(p);
+  }
+  function deleteProfile(e,id){
+    e.stopPropagation();
+    if(!confirm("Delete this profile? All progress will be lost."))return;
+    const next=profiles.filter(p=>p.id!==id);saveProfiles(next);setProfiles(next);
+  }
+
+  // Step 1: Name
+  if(step===1) return <Wiz title="What's your name?" step={1} total={3} onBack={()=>setStep(0)}>
+    <input value={name} onChange={e=>setName(e.target.value)} onKeyDown={e=>e.key==="Enter"&&name.trim()&&setStep(2)}
+      placeholder="Type your name..." autoFocus
+      style={{width:"100%",padding:"14px 18px",borderRadius:16,border:"3px solid #1B4F8A",fontSize:18,outline:"none",marginBottom:20,textAlign:"center"}}/>
+    <Btn onClick={()=>name.trim()&&setStep(2)} color="#1B4F8A" fullWidth disabled={!name.trim()}>Next →</Btn>
+  </Wiz>;
+
+  // Step 2: Avatar
+  if(step===2) return <Wiz title="Choose your pet!" step={2} total={3} onBack={()=>setStep(1)}>
+    <div style={{display:"flex",flexWrap:"wrap",gap:10,justifyContent:"center",marginBottom:24}}>
+      {AVATARS.map(a=><button key={a} onClick={()=>setAvatar(a)}
+        style={{fontSize:38,padding:10,borderRadius:14,border:`3px solid ${a===avatar?"#E8714A":"transparent"}`,
+          background:a===avatar?"#FFF3CC":"#f4f4f4",cursor:"pointer",transition:"all 0.15s",
+          transform:a===avatar?"scale(1.15)":"scale(1)"}}>{a}</button>)}
+    </div>
+    <div style={{textAlign:"center",fontSize:50,marginBottom:16}}>{avatar}</div>
+    <Btn onClick={()=>setStep(3)} color="#E8714A" fullWidth>Next →</Btn>
+  </Wiz>;
+
+  // Step 3: Pet name
+  if(step===3) return <Wiz title={`Name your ${avatar}!`} step={3} total={3} onBack={()=>setStep(2)}>
+    <div style={{textAlign:"center",fontSize:64,marginBottom:8}} className="float">{avatar}</div>
+    <p style={{textAlign:"center",fontSize:15,color:"#888",marginBottom:16}}>Your pet will learn alongside you and cheer you on!</p>
+    <input value={petName} onChange={e=>setPetName(e.target.value)} onKeyDown={e=>e.key==="Enter"&&create()}
+      placeholder={`e.g. "Zara" or "Buddy"...`} autoFocus
+      style={{width:"100%",padding:"14px 18px",borderRadius:16,border:"3px solid #E8714A",fontSize:18,outline:"none",marginBottom:20,textAlign:"center"}}/>
+    <Btn onClick={create} color="#E8714A" fullWidth>🚀 Start Adventure!</Btn>
+  </Wiz>;
+
+  // Profile list
+  return <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#0B2D6B 0%,#1B4F8A 45%,#2E80C1 100%)",fontFamily:"'Nunito',sans-serif"}}>
+    {["⭐","✨","🌟","⭐","✨","🌟"].map((s,i)=>(
+      <div key={i} className="float" style={{position:"fixed",fontSize:14+i*5,left:`${8+i*16}%`,top:`${4+i*12}%`,opacity:0.2,pointerEvents:"none",animationDelay:`${i*0.5}s`}}>{s}</div>
+    ))}
+    <div style={{maxWidth:620,margin:"0 auto",padding:"40px 20px",position:"relative"}}>
+      <div style={{textAlign:"center",marginBottom:36}}>
+        <div className="float" style={{fontSize:72,marginBottom:8}}>👧📖</div>
+        <h1 style={{fontFamily:"'Fredoka One',cursive",fontSize:22,color:"#FFF8F0",textShadow:"2px 4px 0 rgba(0,0,0,0.3)",marginBottom:8,lineHeight:1.35}}>
+          Center for Kids Who Can't Read Greek Good and Who Wanna Learn to Do Other Stuff Good Too
+        </h1>
+        <p style={{color:"#B8D9F0",fontSize:17,fontWeight:600}}>Who's learning today?</p>
+      </div>
+      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fill,minmax(155px,1fr))",gap:16,marginBottom:24}}>
+        {profiles.map(p=>{
+          const m=getMastery(p.progress);
+          const lv=getPetLevel(p);
+          const streakCount=p.streak?.count||0;
+          function handleSelect(){
+            const newStreak=calcStreak(p);
+            const updated={...p,streak:newStreak};
+            const next=profiles.map(x=>x.id===p.id?updated:x);
+            saveProfiles(next);setProfiles(next);onSelect(updated);
+          }
+          return <div key={p.id} onClick={handleSelect}
+            style={{background:"rgba(255,248,240,0.97)",border:"3px solid #F7C948",borderRadius:22,padding:"20px 12px",cursor:"pointer",
+              textAlign:"center",boxShadow:"0 6px 20px rgba(0,0,0,0.2)",transition:"transform 0.18s,box-shadow 0.18s",position:"relative"}}
+            onMouseEnter={e=>{e.currentTarget.style.transform="scale(1.05)";e.currentTarget.style.boxShadow="0 10px 30px rgba(0,0,0,0.3)"}}
+            onMouseLeave={e=>{e.currentTarget.style.transform="scale(1)";e.currentTarget.style.boxShadow="0 6px 20px rgba(0,0,0,0.2)"}}>
+            <button onClick={ev=>deleteProfile(ev,p.id)} style={{position:"absolute",top:6,right:8,background:"none",border:"none",cursor:"pointer",fontSize:14,color:"#ccc"}}
+              onMouseEnter={e=>e.currentTarget.style.color="#e53935"}
+              onMouseLeave={e=>e.currentTarget.style.color="#ccc"}>✕</button>
+            <PetAvatar profile={p} size={48} showLevel={true} showName={true} animate={false}/>
+            <div style={{fontFamily:"'Fredoka One',cursive",fontSize:17,color:"#1B4F8A",marginTop:8,marginBottom:4}}>{p.name}</div>
+            {streakCount>0&&<div style={{fontFamily:"'Fredoka One',cursive",fontSize:13,color:"#E8714A",marginBottom:6}}>🔥 {streakCount} day{streakCount!==1?"s":""}</div>}
+            <Bar value={m} color="#1B4F8A" small/>
+            <div style={{fontSize:11,color:"#888",marginTop:4}}>🪙 {p.coins||0} coins</div>
+          </div>;
+        })}
+        <div onClick={startCreate}
+          style={{background:"rgba(255,255,255,0.1)",border:"3px dashed rgba(255,255,255,0.4)",borderRadius:22,
+            padding:"24px 12px",cursor:"pointer",color:"white",textAlign:"center",transition:"background 0.2s",
+            display:"flex",flexDirection:"column",alignItems:"center",justifyContent:"center",minHeight:180}}
+          onMouseEnter={e=>e.currentTarget.style.background="rgba(255,255,255,0.18)"}
+          onMouseLeave={e=>e.currentTarget.style.background="rgba(255,255,255,0.1)"}>
+          <div style={{fontSize:40,marginBottom:8}}>➕</div>
+          <div style={{fontFamily:"'Fredoka One',cursive",fontSize:16}}>New Player</div>
+        </div>
+      </div>
+    </div>
+  </div>;
+}
+
+function Wiz({children,title,step,total,onBack}){
+  return <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#0B2D6B,#2E80C1)",display:"flex",alignItems:"center",fontFamily:"'Nunito',sans-serif"}}>
+    <div style={{maxWidth:440,margin:"0 auto",padding:"32px 20px",width:"100%"}}>
+      <div style={{display:"flex",gap:8,marginBottom:24,justifyContent:"center"}}>
+        {Array.from({length:total}).map((_,i)=><div key={i} style={{width:32,height:6,borderRadius:4,
+          background:i<step?"#F7C948":"rgba(255,255,255,0.3)",transition:"background 0.3s"}}/>)}
+      </div>
+      <div className="pop-in" style={{background:"rgba(255,248,240,0.97)",borderRadius:28,padding:32,boxShadow:"0 20px 60px rgba(0,0,0,0.3)"}}>
+        <h2 style={{fontFamily:"'Fredoka One',cursive",fontSize:26,color:"#1B4F8A",marginBottom:20,textAlign:"center"}}>{title}</h2>
+        {children}
+        {onBack&&<button onClick={onBack} style={{marginTop:12,background:"none",border:"none",cursor:"pointer",
+          fontSize:14,color:"#aaa",fontFamily:"'Nunito',sans-serif",width:"100%",textAlign:"center"}}>← Go back</button>}
+      </div>
+    </div>
+  </div>;
+}
+
+// ── HOME SCREEN ───────────────────────────────────────────────────────────────
+function HomeScreen({profile,onNav,onLogout}){
+  const mastery=getMastery(profile.progress);
+  const unlocked=true;
+  const vocabDone=Object.values(profile.progress.vocab||{}).filter(v=>v>=2).length;
+  const vocabPct=Math.round((vocabDone/VOCAB.length)*100);
+  const lv=getPetLevel(profile);
+  const scrollCount=profile.unlockedScrolls?.length||0;
+  const streak=profile.streak?.count||0;
+  const isStreakNew=profile.streak?.isNew||false;
+  const [showStreakCelebration,setShowStreakCelebration]=useState(isStreakNew&&streak>1);
+  const tips=["💡 Koine Greek was spoken across the ancient world over 2,000 years ago!","💡 'Alphabet' comes from Alpha (Α) and Beta (Β)!","💡 Many English words come from Greek — like 'phone' (φωνή = sound)!","💡 The New Testament was originally written in Koine Greek!"];
+  const [tip]=useState(()=>tips[Math.floor(Math.random()*tips.length)]);
+  const streakEmoji=streak>=30?"🔥🔥🔥":streak>=14?"🔥🔥":"🔥";
+  const streakLabel=streak>=30?"You're on fire! Incredible!":streak>=14?"Two weeks strong! Amazing!":streak>=7?"One whole week! Brilliant!":streak>=3?"Keep it going!":streak>1?"Great start!":"Day 1 — welcome!";
+
+  return <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#FFF8F0 0%,#FFF0E0 100%)",fontFamily:"'Nunito',sans-serif"}}>
+    <Confetti show={showStreakCelebration}/>
+
+    {/* Streak celebration modal */}
+    {showStreakCelebration&&<div style={{position:"fixed",inset:0,background:"rgba(0,0,0,0.5)",zIndex:1000,display:"flex",alignItems:"center",justifyContent:"center",padding:20}}
+      onClick={()=>setShowStreakCelebration(false)}>
+      <div className="pop-in" style={{background:"white",borderRadius:28,padding:"36px 28px",textAlign:"center",maxWidth:340,boxShadow:"0 24px 60px rgba(0,0,0,0.3)"}}
+        onClick={e=>e.stopPropagation()}>
+        <div style={{fontSize:72,marginBottom:8}}>🔥</div>
+        <div style={{fontFamily:"'Fredoka One',cursive",fontSize:30,color:"#E8714A",marginBottom:6}}>{streak} Day Streak!</div>
+        <div style={{fontSize:16,color:"#666",marginBottom:24,lineHeight:1.5}}>You came back! {streakLabel}</div>
+        <Btn onClick={()=>setShowStreakCelebration(false)} color="#E8714A" fullWidth>Let's Learn! 🚀</Btn>
+      </div>
+    </div>}
+
+    <div style={{maxWidth:640,margin:"0 auto",padding:"16px 16px 40px"}}>
+
+      {/* Top bar */}
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+        <div>
+          <div style={{fontFamily:"'Fredoka One',cursive",fontSize:22,color:"#1B4F8A"}}>{profile.name}</div>
+          <div style={{fontSize:12,color:"#999"}}>{Object.values(profile.progress.alphabet||{}).filter(v=>v>=1).length}/24 letters learned</div>
+        </div>
+        <div style={{display:"flex",gap:10,alignItems:"center"}}>
+          <div style={{background:"linear-gradient(135deg,#F7C948,#F59E0B)",borderRadius:14,padding:"6px 14px",
+            fontFamily:"'Fredoka One',cursive",fontSize:17,color:"white",boxShadow:"0 2px 8px rgba(247,201,72,0.4)"}}>
+            🪙 {profile.coins||0}
+          </div>
+          <button onClick={onLogout} style={{padding:"7px 14px",borderRadius:14,border:"2px solid #e0e0e0",background:"white",cursor:"pointer",fontSize:12,fontWeight:700,color:"#888",fontFamily:"'Nunito',sans-serif"}}>
+            Switch
+          </button>
+        </div>
+      </div>
+
+      {/* Streak bar */}
+      <div style={{background:streak>=7?"linear-gradient(135deg,#E8714A,#F7C948)":"linear-gradient(135deg,#f0a070,#F7C948)",
+        borderRadius:18,padding:"12px 20px",marginBottom:16,display:"flex",alignItems:"center",gap:14,
+        boxShadow:"0 4px 16px rgba(232,113,74,0.25)"}}>
+        <div style={{fontSize:32}}>{streakEmoji}</div>
+        <div style={{flex:1}}>
+          <div style={{fontFamily:"'Fredoka One',cursive",fontSize:17,color:"white"}}>{streak} Day Streak</div>
+          <div style={{fontSize:12,color:"rgba(255,255,255,0.85)",marginTop:1}}>{streakLabel}</div>
+        </div>
+        <div style={{display:"flex",gap:4}}>
+          {Array.from({length:7}).map((_,i)=>(
+            <div key={i} style={{width:10,height:10,borderRadius:"50%",
+              background:i<Math.min(streak,7)?"white":"rgba(255,255,255,0.3)",
+              boxShadow:i<Math.min(streak,7)?"0 0 4px rgba(255,255,255,0.6)":"none"}}/>
+          ))}
+        </div>
+      </div>
+
+      {/* Pet card */}
+      <div style={{background:"linear-gradient(135deg,#1B4F8A,#2E7FC1)",borderRadius:24,padding:"20px 24px",marginBottom:16,boxShadow:"0 8px 28px rgba(27,79,138,0.3)"}}>
+        <div style={{display:"flex",alignItems:"center",gap:20}}>
+          <PetAvatar profile={profile} size={64} showLevel={true} showName={true}/>
+          <div style={{flex:1,minWidth:0}}>
+            <div style={{fontFamily:"'Fredoka One',cursive",fontSize:18,color:"white",marginBottom:6}}>
+              {lv.num<5?`${lv.next?.min-(profile.totalCoins||0)} coins to Level ${lv.num+1}!`:"🏆 Maximum level reached!"}
+            </div>
+            <div style={{background:"rgba(255,255,255,0.2)",borderRadius:20,height:10,overflow:"hidden"}}>
+              <div style={{width:`${lv.pct}%`,height:"100%",background:"#F7C948",borderRadius:20,transition:"width 0.7s"}}/>
+            </div>
+            <div style={{fontSize:12,color:"rgba(255,255,255,0.65)",marginTop:4}}>
+              {profile.totalCoins||0} total coins earned
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Quick actions */}
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:10,marginBottom:16}}>
+        <button onClick={()=>onNav("shop")} style={{background:"linear-gradient(135deg,#F7C948,#F59E0B)",borderRadius:18,padding:"14px",
+          border:"none",cursor:"pointer",fontFamily:"'Fredoka One',cursive",fontSize:16,color:"white",
+          boxShadow:"0 4px 14px rgba(247,201,72,0.35)",transition:"transform 0.18s"}}
+          onMouseEnter={e=>e.currentTarget.style.transform="scale(1.03)"}
+          onMouseLeave={e=>e.currentTarget.style.transform="scale(1)"}>
+          🛍️ Pet Shop<br/><span style={{fontSize:12,fontFamily:"'Nunito',sans-serif",fontWeight:600}}>Spend your coins!</span>
+        </button>
+        <button onClick={()=>onNav("scrolls")} style={{background:"linear-gradient(135deg,#92400e,#b45309)",borderRadius:18,padding:"14px",
+          border:"none",cursor:"pointer",fontFamily:"'Fredoka One',cursive",fontSize:16,color:"white",
+          boxShadow:"0 4px 14px rgba(146,64,14,0.3)",transition:"transform 0.18s",position:"relative"}}
+          onMouseEnter={e=>e.currentTarget.style.transform="scale(1.03)"}
+          onMouseLeave={e=>e.currentTarget.style.transform="scale(1)"}>
+          {scrollCount>0&&<div style={{position:"absolute",top:-6,right:-6,background:"#E8714A",borderRadius:"50%",
+            width:22,height:22,fontFamily:"'Fredoka One',cursive",fontSize:13,color:"white",
+            display:"flex",alignItems:"center",justifyContent:"center"}}>{scrollCount}</div>}
+          📜 Secret Scrolls<br/><span style={{fontSize:12,fontFamily:"'Nunito',sans-serif",fontWeight:600}}>{scrollCount}/5 unlocked</span>
+        </button>
+      </div>
+
+      {/* Progress banner */}
+      <div style={{background:"white",borderRadius:20,padding:"16px 20px",marginBottom:16,boxShadow:"0 2px 10px rgba(0,0,0,0.05)",border:"2px solid #e8f0fe"}}>
+        <div style={{fontWeight:800,color:"#1B4F8A",marginBottom:10}}>🏺 Quest Progress</div>
+        <Bar value={mastery} color="#1B4F8A" label="📜 Alphabet"/>
+        {unlocked&&<Bar value={vocabPct} color="#4ECDC4" label="📖 Vocabulary"/>}
+        {!unlocked&&<div style={{fontSize:13,color:"#E8714A",fontWeight:700,marginTop:4}}>
+          Keep practising the alphabet to earn stars!
+        </div>}
+      </div>
+
+      {/* Lessons */}
+      {[
+        {key:"alpha",icon:"🔤",label:"The Alphabet",color:"#1B4F8A",border:"#d0e4f7",unlocked:true,
+          desc:"Learn all 24 Greek letters!",pct:mastery,
+          buttons:[{label:"📚 Study",nav:"alpha-learn",c:"#1B4F8A"},{label:"🎮 Quiz",nav:"alpha-quiz",c:"#E8714A"}]},
+        {key:"vocab",icon:unlocked?"📖":"🔒",label:"Vocabulary",color:unlocked?"#2A9D8F":"#aaa",border:unlocked?"#b2e8e3":"#e0e0e0",unlocked,
+          desc:unlocked?"Learn exciting Koine Greek words!":"🔒 Reach 75% alphabet mastery to unlock",pct:vocabPct,
+          buttons:[{label:"📚 Study",nav:"vocab-study",c:"#2A9D8F"},{label:"🎮 Quiz",nav:"vocab-quiz",c:"#E8714A"}]},
+        {key:"grammar",icon:unlocked?"⚡":"🔒",label:"Grammar",color:unlocked?"#7B3FA0":"#aaa",border:unlocked?"#e4d5f7":"#e0e0e0",unlocked,
+          desc:unlocked?"Discover how Greek sentences work!":"🔒 Reach 75% alphabet mastery to unlock",
+          buttons:[{label:"⚡ Explore Grammar",nav:"grammar",c:"#7B3FA0"}]},
+        {key:"sentences",icon:"🧩",label:"Sentence Builder",color:"#D97706",border:"#fde68a",unlocked:true,
+          desc:`Put Greek words in order to build real NT sentences!  ${(profile.progress.sentences||{}).done||0} completed`,
+          buttons:[{label:"🧩 Build Sentences",nav:"sentence-builder",c:"#D97706"}]},
+      ].map(m=><div key={m.key} style={{background:"white",borderRadius:22,padding:20,boxShadow:"0 4px 16px rgba(0,0,0,0.05)",
+        border:`2px solid ${m.border}`,marginBottom:14,opacity:m.unlocked?1:0.65,transition:"opacity 0.4s"}}>
+        <div style={{display:"flex",alignItems:"flex-start",gap:14,marginBottom:m.unlocked?14:0}}>
+          <div style={{fontSize:40,flexShrink:0}}>{m.icon}</div>
+          <div style={{flex:1}}>
+            <div style={{fontFamily:"'Fredoka One',cursive",fontSize:22,color:m.color,marginBottom:4}}>{m.label}</div>
+            <div style={{fontSize:14,color:"#777",marginBottom:m.pct!==undefined?10:0}}>{m.desc}</div>
+            {m.pct!==undefined&&m.unlocked&&<Bar value={m.pct} color={m.color}/>}
+          </div>
+        </div>
+        {m.unlocked&&<div style={{display:"flex",gap:10}}>
+          {m.buttons.map(b=><Btn key={b.nav} onClick={()=>onNav(b.nav)} color={b.c} style={{flex:1}}>{b.label}</Btn>)}
+        </div>}
+      </div>)}
+
+      <div style={{textAlign:"center",padding:"14px 20px",background:"rgba(27,79,138,0.05)",borderRadius:16}}>
+        <div style={{fontSize:13,color:"#888",fontStyle:"italic"}}>{tip}</div>
+      </div>
+    </div>
+  </div>;
+}
+
+// ── PET SHOP ──────────────────────────────────────────────────────────────────
+function ShopScreen({profile,onBack,onUpdate}){
+  const [tab,setTab]=useState("hat");
+  const [bought,setBought]=useState(null);
+  const items=SHOP_ITEMS.filter(i=>i.slot===tab);
+
+  function buy(item){
+    if(profile.coins<item.price)return;
+    if(profile.ownedItems?.includes(item.id)){
+      // equip/unequip
+      const cur=profile.equipped?.[item.slot]===item.id;
+      const eq={...profile.equipped,[item.slot]:cur?null:item.id};
+      onUpdate({...profile,equipped:eq});
+    } else {
+      const updated={...profile,
+        coins:profile.coins-item.price,
+        ownedItems:[...(profile.ownedItems||[]),item.id],
+        equipped:{...profile.equipped,[item.slot]:item.id}
+      };
+      onUpdate(updated);setBought(item);setTimeout(()=>setBought(null),1800);
+    }
+  }
+
+  const tabs=[{id:"hat",label:"🎩 Hats"},{id:"acc",label:"✨ Accessories"}];
+
+  return <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#F59E0B 0%,#FBBF24 50%,#FDE68A 100%)",fontFamily:"'Nunito',sans-serif"}}>
+    <div style={{maxWidth:500,margin:"0 auto",padding:"20px 16px"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:16}}>
+        <Btn onClick={onBack} color="rgba(0,0,0,0.2)" style={{fontSize:14,padding:"9px 16px",color:"#92400e"}}>← Home</Btn>
+        <div style={{fontFamily:"'Fredoka One',cursive",fontSize:22,color:"#92400e"}}>🛍️ Pet Shop</div>
+        <div style={{background:"white",borderRadius:12,padding:"6px 14px",fontFamily:"'Fredoka One',cursive",fontSize:17,color:"#92400e"}}>
+          🪙 {profile.coins}
+        </div>
+      </div>
+
+      {/* Pet preview */}
+      <div style={{background:"white",borderRadius:24,padding:20,textAlign:"center",marginBottom:16,boxShadow:"0 4px 16px rgba(0,0,0,0.1)"}}>
+        <div style={{fontSize:13,fontWeight:700,color:"#888",marginBottom:8}}>YOUR PET</div>
+        <PetAvatar profile={profile} size={70} showLevel={true} showName={true}/>
+      </div>
+
+      {/* Tabs */}
+      <div style={{display:"flex",gap:8,marginBottom:16}}>
+        {tabs.map(t=><button key={t.id} onClick={()=>setTab(t.id)}
+          style={{flex:1,padding:"10px",borderRadius:14,border:"none",cursor:"pointer",
+            fontFamily:"'Fredoka One',cursive",fontSize:15,
+            background:t.id===tab?"white":"rgba(255,255,255,0.4)",
+            color:t.id===tab?"#92400e":"rgba(146,64,14,0.7)",
+            boxShadow:t.id===tab?"0 4px 14px rgba(0,0,0,0.12)":"none",transition:"all 0.2s"}}>{t.label}</button>)}
+      </div>
+
+      <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+        {items.map(item=>{
+          const owned=profile.ownedItems?.includes(item.id);
+          const equipped=profile.equipped?.[item.slot]===item.id;
+          const canAfford=profile.coins>=item.price;
+          return <div key={item.id} style={{background:"white",borderRadius:20,padding:18,textAlign:"center",
+            boxShadow:`0 4px 16px rgba(0,0,0,${equipped?0.15:0.06})`,
+            border:`3px solid ${equipped?"#F59E0B":owned?"#86efac":"#f0f0f0"}`,transition:"all 0.2s"}}>
+            <div style={{fontSize:44,marginBottom:6}}>{item.emoji}</div>
+            <div style={{fontFamily:"'Fredoka One',cursive",fontSize:16,color:"#333",marginBottom:4}}>{item.name}</div>
+            <div style={{fontSize:12,color:"#999",marginBottom:10}}>{item.desc}</div>
+            {equipped&&<div style={{fontSize:11,color:"#F59E0B",fontWeight:800,marginBottom:6}}>✓ EQUIPPED</div>}
+            {owned&&!equipped&&<div style={{fontSize:11,color:"#86efac",fontWeight:800,marginBottom:6}}>✓ OWNED</div>}
+            <button onClick={()=>buy(item)}
+              style={{padding:"8px 16px",borderRadius:12,border:"none",cursor:(!owned&&!canAfford)?"default":"pointer",
+                fontFamily:"'Fredoka One',cursive",fontSize:14,width:"100%",
+                background:equipped?"#FEF3C7":owned?"#dcfce7":canAfford?"linear-gradient(135deg,#F59E0B,#FBBF24)":"#f0f0f0",
+                color:equipped?"#92400e":owned?"#15803d":canAfford?"white":"#aaa",
+                boxShadow:canAfford||owned?"0 2px 8px rgba(0,0,0,0.12)":"none"}}>
+              {equipped?"Unequip":owned?"Equip":`🪙 ${item.price}`}
+            </button>
+          </div>;
+        })}
+      </div>
+
+      {bought&&<div className="speech" style={{position:"fixed",bottom:30,left:"50%",transform:"translateX(-50%)",
+        background:"linear-gradient(135deg,#F59E0B,#FBBF24)",borderRadius:16,padding:"12px 24px",
+        fontFamily:"'Fredoka One',cursive",fontSize:18,color:"white",whiteSpace:"nowrap",
+        boxShadow:"0 4px 20px rgba(245,158,11,0.4)"}}>
+        {bought.emoji} {bought.name} purchased!
+      </div>}
+    </div>
+  </div>;
+}
+
+// ── SECRET SCROLLS ────────────────────────────────────────────────────────────
+function ScrollsScreen({profile,onBack}){
+  const unlocked=profile.unlockedScrolls||[];
+  return <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#92400e 0%,#b45309 50%,#d97706 100%)",fontFamily:"'Nunito',sans-serif"}}>
+    <div style={{maxWidth:500,margin:"0 auto",padding:"20px 16px"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:20}}>
+        <Btn onClick={onBack} color="rgba(0,0,0,0.2)" style={{fontSize:14,padding:"9px 16px",color:"#fef3c7"}}>← Home</Btn>
+        <div style={{fontFamily:"'Fredoka One',cursive",fontSize:22,color:"#FEF3C7"}}>📜 Secret Scrolls</div>
+        <div style={{width:80}}/>
+      </div>
+      <div style={{background:"rgba(255,255,255,0.1)",borderRadius:20,padding:16,marginBottom:20,textAlign:"center"}}>
+        <div style={{fontFamily:"'Fredoka One',cursive",fontSize:18,color:"#FEF3C7",marginBottom:4}}>
+          {unlocked.length}/5 Scrolls Found!
+        </div>
+        <div style={{fontSize:13,color:"rgba(255,255,255,0.7)"}}>Get perfect quiz scores to unlock secret ancient words!</div>
+      </div>
+      <div style={{display:"flex",flexDirection:"column",gap:14}}>
+        {SECRET_SCROLLS.map((s,i)=>{
+          const found=unlocked.includes(s.greek);
+          return <div key={s.greek} className={found?"pop-in":""} style={{background:found?"rgba(255,248,240,0.97)":"rgba(0,0,0,0.2)",
+            borderRadius:22,padding:20,border:`3px solid ${found?"#F7C948":"rgba(255,255,255,0.15)"}`,transition:"all 0.3s"}}>
+            {found?<>
+              <div style={{display:"flex",alignItems:"center",gap:16}}>
+                <div style={{fontSize:48}}>{s.emoji}</div>
+                <div>
+                  <div style={{fontFamily:"'GFS Didot',serif",fontSize:36,color:"#92400e",lineHeight:1}}>{s.greek}</div>
+                  <div style={{fontSize:14,color:"#888"}}>({s.rom})</div>
+                  <div style={{fontFamily:"'Fredoka One',cursive",fontSize:20,color:"#1B4F8A",marginTop:4}}>{s.en}</div>
+                </div>
+              </div>
+            </>:<>
+              <div style={{display:"flex",alignItems:"center",gap:14}}>
+                <div style={{fontSize:36}}>🔒</div>
+                <div>
+                  <div style={{fontFamily:"'Fredoka One',cursive",fontSize:16,color:"rgba(255,255,255,0.6)"}}>Scroll #{i+1} — Hidden</div>
+                  <div style={{fontSize:13,color:"rgba(255,255,255,0.45)",marginTop:4}}>{s.hint}</div>
+                </div>
+              </div>
+            </>}
+          </div>;
+        })}
+      </div>
+    </div>
+  </div>;
+}
+
+// ── ALPHA LEARN ───────────────────────────────────────────────────────────────
+function AlphaLearnScreen({profile,onBack}){
+  const [idx,setIdx]=useState(0);
+  const [flipped,setFlipped]=useState(false);
+  const letter=ALPHABET[idx];
+  const mastered=(profile.progress.alphabet||{})[letter.name]||0;
+
+  return <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#1B4F8A 0%,#2E7FC1 60%,#4A9FD4 100%)",fontFamily:"'Nunito',sans-serif"}}>
+    <div style={{maxWidth:500,margin:"0 auto",padding:"20px 16px"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+        <Btn onClick={onBack} color="rgba(255,255,255,0.25)" style={{fontSize:14,padding:"9px 16px"}}>← Home</Btn>
+        <div style={{fontFamily:"'Fredoka One',cursive",fontSize:17,color:"white"}}>{idx+1}/{ALPHABET.length}</div>
+        <div style={{background:"rgba(255,255,255,0.15)",borderRadius:14,padding:"6px 12px"}}>
+          <PetAvatar profile={profile} size={28} showLevel={false} showName={false} animate={false}/>
+        </div>
+      </div>
+
+      <div style={{display:"flex",flexWrap:"wrap",gap:5,justifyContent:"center",marginBottom:10}}>
+        {ALPHABET.map((l,i)=>{
+          const m=(profile.progress.alphabet||{})[l.name]||0;
+          return <div key={i} onClick={()=>{setIdx(i);setFlipped(false);}}
+            style={{width:13,height:13,borderRadius:"50%",cursor:"pointer",transition:"all 0.2s",
+              background:i===idx?"#F7C948":m>=3?"#4ECDC4":m>=1?"rgba(78,205,196,0.5)":"rgba(255,255,255,0.25)",
+              transform:i===idx?"scale(1.4)":"scale(1)"}} title={l.name}/>;
+        })}
+      </div>
+      <div style={{textAlign:"center",marginBottom:14,fontSize:11,color:"rgba(255,255,255,0.5)"}}>🟡 current · 🩵 learned · 🩶 not yet</div>
+
+      <div className="pop-in" key={`${idx}-${flipped}`} onClick={()=>setFlipped(f=>!f)}
+        style={{background:"rgba(255,248,240,0.97)",borderRadius:28,padding:"36px 28px",textAlign:"center",cursor:"pointer",
+          boxShadow:"0 20px 56px rgba(0,0,0,0.3)",minHeight:320,display:"flex",flexDirection:"column",justifyContent:"center",
+          border:"4px solid #F7C948",userSelect:"none"}}>
+        {!flipped?<>
+          <div style={{fontFamily:"'GFS Didot',serif",lineHeight:1,color:"#1B4F8A"}}>
+            <span style={{fontSize:96}}>{letter.upper}</span>
+            <span style={{fontSize:68,marginLeft:16,color:"#2E7FC1"}}>{letter.lower}</span>
+          </div>
+          <div style={{fontSize:14,color:"#aaa",marginTop:18,fontWeight:600}}>Tap to reveal! 👆</div>
+        </>:<>
+          <div style={{fontFamily:"'Nunito',sans-serif",fontWeight:800,fontSize:34,color:"#1B4F8A",marginBottom:10}}>{letter.name}</div>
+          <div style={{fontSize:15,color:"#E8714A",fontWeight:800,marginBottom:12}}>Sounds like: "{letter.sound}"</div>
+          <div style={{fontSize:40,marginBottom:8}}>{letter.mnemonic.split(" ")[0]}</div>
+          <div style={{fontSize:15,color:"#555",lineHeight:1.55,padding:"0 8px"}}>{letter.mnemonic}</div>
+          <div style={{marginTop:14}}><Stars count={mastered}/></div>
+        </>}
+      </div>
+
+      <div style={{display:"flex",gap:12,marginTop:16}}>
+        <Btn onClick={()=>{setIdx(Math.max(0,idx-1));setFlipped(false);}} disabled={idx===0} color="rgba(255,255,255,0.2)" style={{flex:1}}>← Prev</Btn>
+        {idx<ALPHABET.length-1
+          ?<Btn onClick={()=>{setIdx(idx+1);setFlipped(false);}} color="#F7C948" light style={{flex:1}}>Next →</Btn>
+          :<Btn onClick={onBack} color="#4ECDC4" style={{flex:1}}>🏠 Done!</Btn>}
+      </div>
+    </div>
+  </div>;
+}
+
+// ── ALPHA QUIZ ────────────────────────────────────────────────────────────────
+function AlphaQuizScreen({profile,onBack,onUpdate}){
+  const TOTAL=10;
+  const [pool]=useState(()=>shuffle(ALPHABET));
+  const [qIdx,setQIdx]=useState(0);
+  const [options,setOptions]=useState([]);
+  const [selected,setSelected]=useState(null);
+  const [score,setScore]=useState(0);
+  const [done,setDone]=useState(false);
+  const [confetti,setConfetti]=useState(false);
+  const [wrongShake,setWrongShake]=useState(false);
+  const [speech,setSpeech]=useState({msg:"",show:false});
+  const [coinToast,setCoinToast]=useState({coins:0,show:false});
+  const [scrollUnlock,setScrollUnlock]=useState({scroll:null,show:false});
+  const [levelUp,setLevelUp]=useState({level:null,show:false});
+  const [qType,setQType]=useState("name");
+  const profileRef=useRef(profile);
+  profileRef.current=profile;
+
+  useEffect(()=>{buildQ();},[qIdx]);
+
+  function buildQ(){
+    setSelected(null);setWrongShake(false);
+    setQType(Math.random()>0.5?"name":"letter");
+    const correct=pool[qIdx%pool.length];
+    const wrongs=shuffle(ALPHABET.filter(l=>l.name!==correct.name)).slice(0,3);
+    setOptions(shuffle([correct,...wrongs]));
+  }
+
+  function say(msg){setSpeech({msg,show:true});setTimeout(()=>setSpeech({msg:"",show:false}),2000);}
+  function showCoins(c){setCoinToast({coins:c,show:true});setTimeout(()=>setCoinToast({coins:0,show:false}),1800);}
+
+  function answer(opt){
+    if(selected)return;
+    setSelected(opt);
+    const correct=pool[qIdx%pool.length];
+    const ok=opt.name===correct.name;
+    const prevLv=getPetLevel(profileRef.current);
+    let p={...profileRef.current};
+    p.progress={...p.progress,alphabet:{...p.progress.alphabet}};
+    p.progress.alphabet[correct.name]=ok?Math.min((p.progress.alphabet[correct.name]||0)+1,3):Math.max((p.progress.alphabet[correct.name]||0)-1,0);
+
+    if(ok){
+      const earned=5;
+      p.coins=(p.coins||0)+earned;
+      p.totalCoins=(p.totalCoins||0)+earned;
+      setScore(s=>s+1);
+      setConfetti(true);setTimeout(()=>setConfetti(false),2200);
+      say(CORRECT_SAYS[Math.floor(Math.random()*CORRECT_SAYS.length)]);
+      showCoins(earned);
+    } else {
+      setWrongShake(true);
+      say(WRONG_SAYS[Math.floor(Math.random()*WRONG_SAYS.length)]);
+    }
+    onUpdate(p);
+    const newLv=getPetLevel(p);
+    if(newLv.num>prevLv.num){setLevelUp({level:newLv,show:true});setTimeout(()=>setLevelUp({level:null,show:false}),2500);}
+
+    setTimeout(()=>{if(qIdx+1>=TOTAL)setDone(true);else setQIdx(q=>q+1);},1100);
+  }
+
+  // On done, handle perfect score
+  useEffect(()=>{
+    if(!done)return;
+    const isPerfect=score===TOTAL;
+    if(!isPerfect)return;
+    let p={...profileRef.current};
+    const earned=20;
+    p.coins=(p.coins||0)+earned;
+    p.totalCoins=(p.totalCoins||0)+earned;
+    p.perfectScores=(p.perfectScores||0)+1;
+    const scrolls=[...(p.unlockedScrolls||[])];
+    let newScroll=null;
+    if(p.perfectScores===1&&!scrolls.includes(SECRET_SCROLLS[0].greek)){scrolls.push(SECRET_SCROLLS[0].greek);newScroll=SECRET_SCROLLS[0];}
+    else if(p.perfectScores===2&&!scrolls.includes(SECRET_SCROLLS[1].greek)){scrolls.push(SECRET_SCROLLS[1].greek);newScroll=SECRET_SCROLLS[1];}
+    else if(p.perfectScores>=5&&!scrolls.includes(SECRET_SCROLLS[4].greek)){scrolls.push(SECRET_SCROLLS[4].greek);newScroll=SECRET_SCROLLS[4];}
+    p.unlockedScrolls=scrolls;
+    onUpdate(p);
+    if(newScroll)setTimeout(()=>setScrollUnlock({scroll:newScroll,show:true}),800);
+  },[done]);
+
+  const correct=pool[qIdx%pool.length];
+  const mastery=getMastery(profile.progress);
+
+  if(done){
+    const pct=Math.round((score/TOTAL)*100);
+    const isPerfect=score===TOTAL;
+    return <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#FFF8F0,#FFF0E0)",fontFamily:"'Nunito',sans-serif"}}>
+      <Confetti show={pct>=70}/>
+      <ScrollUnlockBanner scroll={scrollUnlock.scroll} show={scrollUnlock.show} onClose={()=>setScrollUnlock({scroll:null,show:false})}/>
+      <div style={{maxWidth:460,margin:"0 auto",padding:"40px 20px",textAlign:"center"}}>
+        <div className="pop-in">
+          <PetAvatar profile={profile} size={72} showLevel={true} showName={true}/>
+          <div style={{marginTop:16,marginBottom:8}}>
+            <div style={{fontFamily:"'Fredoka One',cursive",fontSize:34,color:"#1B4F8A"}}>Quiz Complete!</div>
+            <div style={{fontFamily:"'Fredoka One',cursive",fontSize:68,color:"#E8714A"}}>{score}/{TOTAL}</div>
+          </div>
+          {isPerfect&&<div style={{background:"linear-gradient(135deg,#F7C948,#F59E0B)",borderRadius:16,padding:"10px 20px",marginBottom:16,
+            fontFamily:"'Fredoka One',cursive",fontSize:18,color:"white"}}>
+            🏆 PERFECT SCORE! +20 bonus coins! 🪙
+          </div>}
+          <div style={{fontSize:16,color:"#555",marginBottom:20}}>
+            {pct>=80?"Incredible! You're a Greek hero! 🎉":pct>=60?"Great effort! Keep it up!":"Keep studying — you're getting there! 💪"}
+          </div>
+          <div style={{background:"#EFF7FF",borderRadius:18,padding:18,marginBottom:20}}>
+            <div style={{fontWeight:700,color:"#1B4F8A",marginBottom:10}}>Alphabet Mastery</div>
+            <Bar value={mastery} color="#1B4F8A"/>
+            <div style={{fontSize:14,color:"#555",marginTop:6}}>
+              {mastery}% {mastery>=75?"✅ All sections mastered! 🎉":"· keep going!"}
+            </div>
+          </div>
+          <div style={{display:"flex",gap:12}}>
+            <Btn onClick={()=>{setQIdx(0);setScore(0);setDone(false);buildQ();}} color="#E8714A" style={{flex:1}}>🔄 Again</Btn>
+            <Btn onClick={onBack} color="#1B4F8A" style={{flex:1}}>🏠 Home</Btn>
+          </div>
+        </div>
+      </div>
+    </div>;
+  }
+
+  return <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#FFF8F0,#FFF0E0)",fontFamily:"'Nunito',sans-serif"}}>
+    <Confetti show={confetti}/>
+    <PetSpeech message={speech.msg} show={speech.show}/>
+    <CoinToast coins={coinToast.coins} show={coinToast.show}/>
+    <LevelUpBanner level={levelUp.level} show={levelUp.show}/>
+    <div style={{maxWidth:500,margin:"0 auto",padding:"20px 16px"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:12}}>
+        <Btn onClick={onBack} color="#aaa" style={{fontSize:13,padding:"8px 14px"}}>← Home</Btn>
+        <div style={{fontFamily:"'Fredoka One',cursive",fontSize:17,color:"#1B4F8A"}}>{qIdx+1}/{TOTAL}</div>
+        <div style={{display:"flex",alignItems:"center",gap:8}}>
+          <div style={{fontFamily:"'Fredoka One',cursive",fontSize:16,color:"#F59E0B"}}>🪙{profile.coins||0}</div>
+          <div style={{fontFamily:"'Fredoka One',cursive",fontSize:16,color:"#E8714A"}}>⭐{score}</div>
+        </div>
+      </div>
+      <div style={{background:"#e8f0fe",borderRadius:20,height:10,marginBottom:14,overflow:"hidden"}}>
+        <div style={{width:`${(qIdx/TOTAL)*100}%`,height:"100%",background:"linear-gradient(90deg,#1B4F8A,#4ECDC4)",borderRadius:20,transition:"width 0.4s"}}/>
+      </div>
+
+      {/* Pet mini display */}
+      <div style={{display:"flex",justifyContent:"center",marginBottom:10}}>
+        <PetAvatar profile={profile} size={36} showLevel={false} showName={true} animate={true}/>
+      </div>
+
+      <div className="pop-in" key={qIdx} style={{background:"white",borderRadius:24,padding:28,textAlign:"center",marginBottom:16,boxShadow:"0 8px 28px rgba(0,0,0,0.07)",border:"3px solid #e8f0fe"}}>
+        {qType==="name"?<>
+          <div style={{fontSize:13,fontWeight:700,color:"#888",marginBottom:10}}>What is the name of this letter?</div>
+          <div style={{fontFamily:"'GFS Didot',serif",fontSize:88,color:"#1B4F8A",lineHeight:1.2}}>
+            {correct.upper} <span style={{fontSize:64,color:"#2E7FC1"}}>{correct.lower}</span>
+          </div>
+        </>:<>
+          <div style={{fontSize:13,fontWeight:700,color:"#888",marginBottom:10}}>Which letter is called...</div>
+          <div style={{fontFamily:"'Nunito',sans-serif",fontWeight:800,fontSize:44,color:"#E8714A",marginBottom:4}}>{correct.name}</div>
+          <div style={{fontSize:15,color:"#999"}}>({correct.sound})</div>
+        </>}
+      </div>
+
+      <div className={wrongShake?"shake":""} style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+        {options.map(opt=>{
+          const isCorr=opt.name===correct.name;
+          const isSel=selected?.name===opt.name;
+          let bg="white",border="3px solid #e8e8e8",col="#222";
+          if(selected&&isCorr){bg="#e8f7ee";border="3px solid #43a047";col="#1b5e20";}
+          else if(selected&&isSel){bg="#fdecea";border="3px solid #e53935";col="#b71c1c";}
+          return <button key={opt.name} onClick={()=>answer(opt)}
+            style={{padding:"16px 10px",borderRadius:18,border,background:bg,cursor:selected?"default":"pointer",
+              textAlign:"center",boxShadow:"0 4px 14px rgba(0,0,0,0.06)",transition:"all 0.2s",fontFamily:"'Nunito',sans-serif",color:col}}>
+            {qType==="name"
+              ?<div style={{fontFamily:"'Nunito',sans-serif",fontWeight:800,fontSize:22,color:col}}>{opt.name}</div>
+              :<><div style={{fontFamily:"'GFS Didot',serif",fontSize:44,color:col}}>{opt.upper}</div>
+                <div style={{fontFamily:"'GFS Didot',serif",fontSize:32,color:col,opacity:0.7}}>{opt.lower}</div></>}
+            {selected&&isCorr&&<div style={{fontSize:18,marginTop:4}}>✅</div>}
+            {selected&&isSel&&!isCorr&&<div style={{fontSize:18,marginTop:4}}>❌</div>}
+          </button>;
+        })}
+      </div>
+    </div>
+  </div>;
+}
+
+// ── VOCAB LESSONS MENU ───────────────────────────────────────────────────────
+function VocabLessonsMenu({profile,onBack,onSelectLesson}){
+  const vocabProg=profile.progress.vocab||{};
+  function pct(lesson){const done=lesson.words.filter(w=>(vocabProg[w.greek]||0)>=2).length;return Math.round((done/lesson.words.length)*100);}
+  return <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#0D7377 0%,#14A085 50%,#38B2AC 100%)",fontFamily:"'Nunito',sans-serif"}}>
+    <div style={{maxWidth:580,margin:"0 auto",padding:"20px 16px"}}>
+      <div style={{display:"flex",alignItems:"center",marginBottom:22}}>
+        <Btn onClick={onBack} color="rgba(255,255,255,0.2)" style={{fontSize:14,padding:"9px 16px"}}>← Home</Btn>
+        <div style={{fontFamily:"'Fredoka One',cursive",fontSize:22,color:"white",marginLeft:14}}>📖 Vocabulary Lessons</div>
+      </div>
+      <div style={{display:"grid",gap:14}}>
+        {VOCAB_LESSONS.map((lesson,i)=>{
+          const p=pct(lesson);
+          const done=lesson.words.filter(w=>(vocabProg[w.greek]||0)>=2).length;
+          return <div key={lesson.id} className="pop-in" style={{background:"rgba(255,248,240,0.97)",borderRadius:22,padding:20,
+            boxShadow:"0 8px 24px rgba(0,0,0,0.14)",border:`3px solid ${lesson.border}`,animationDelay:`${i*0.08}s`}}>
+            <div style={{display:"flex",alignItems:"flex-start",gap:14,marginBottom:14}}>
+              <div className="float" style={{fontSize:40,flexShrink:0,animationDelay:`${i*0.3}s`}}>{lesson.emoji}</div>
+              <div style={{flex:1}}>
+                <div style={{fontFamily:"'Fredoka One',cursive",fontSize:21,color:lesson.color,marginBottom:2}}>{lesson.title}</div>
+                <div style={{fontSize:13,color:"#888",marginBottom:10}}>{lesson.subtitle} · {lesson.words.length} words</div>
+                <div style={{background:"rgba(0,0,0,0.08)",borderRadius:20,height:10,overflow:"hidden",marginBottom:6}}>
+                  <div style={{width:`${p}%`,height:"100%",background:lesson.color,borderRadius:20,transition:"width 0.7s ease"}}/>
+                </div>
+                <div style={{fontSize:12,color:p>=100?lesson.color:"#888",fontWeight:700}}>{done}/{lesson.words.length} mastered {p>=100?"✅":""}</div>
+              </div>
+            </div>
+            <div style={{display:"flex",gap:10}}>
+              <Btn onClick={()=>onSelectLesson(lesson,"study")} color={lesson.color} style={{flex:1}}>📚 Study</Btn>
+              <Btn onClick={()=>onSelectLesson(lesson,"quiz")} color="#E8714A" style={{flex:1}}>🎮 Quiz</Btn>
+            </div>
+          </div>;
+        })}
+      </div>
+      <div style={{textAlign:"center",marginTop:18,fontSize:13,color:"rgba(255,255,255,0.6)"}}>
+        {VOCAB.filter(w=>(vocabProg[w.greek]||0)>=2).length} of {VOCAB.length} total words mastered
+      </div>
+    </div>
+  </div>;
+}
+
+// ── VOCAB SCREEN ──────────────────────────────────────────────────────────────
+function VocabScreen({profile,onBack,onUpdate,initialMode="study",lesson}){
+  const words=lesson?lesson.words:VOCAB_LESSONS[0].words;
+  const lessonColor=lesson?lesson.color:"#2A9D8F";
+  const [mode,setMode]=useState(initialMode);
+  const [cardIdx,setCardIdx]=useState(0);
+  const [flipped,setFlipped]=useState(false);
+  const [pool]=useState(()=>shuffle(words));
+  const [qIdx,setQIdx]=useState(0);
+  const [opts,setOpts]=useState([]);
+  const [sel,setSel]=useState(null);
+  const [qScore,setQScore]=useState(0);
+  const [qDone,setQDone]=useState(false);
+  const [confetti,setConfetti]=useState(false);
+  const [speech,setSpeech]=useState({msg:"",show:false});
+  const [coinToast,setCoinToast]=useState({coins:0,show:false});
+  const [scrollUnlock,setScrollUnlock]=useState({scroll:null,show:false});
+  const profileRef=useRef(profile);
+  profileRef.current=profile;
+  const QTOTAL=8;
+  const vocabProg=profile.progress.vocab||{};
+
+  useEffect(()=>{if(mode==="quiz"&&!qDone)buildVQ();},[qIdx,mode]);
+
+  function buildVQ(){setSel(null);const c=pool[qIdx%pool.length];const w=shuffle(VOCAB.filter(v=>v.greek!==c.greek)).slice(0,3);setOpts(shuffle([c,...w]));}
+  function say(msg){setSpeech({msg,show:true});setTimeout(()=>setSpeech({msg:"",show:false}),2000);}
+  function showCoins(c){setCoinToast({coins:c,show:true});setTimeout(()=>setCoinToast({coins:0,show:false}),1800);}
+
+  function answerVQ(opt){
+    if(sel)return;setSel(opt);
+    const c=pool[qIdx%pool.length];
+    const ok=opt.greek===c.greek;
+    let p={...profileRef.current};
+    p.progress={...p.progress,vocab:{...p.progress.vocab}};
+    if(ok){
+      p.progress.vocab[c.greek]=Math.min((p.progress.vocab[c.greek]||0)+1,3);
+      const earned=5;p.coins=(p.coins||0)+earned;p.totalCoins=(p.totalCoins||0)+earned;
+      setQScore(s=>s+1);setConfetti(true);setTimeout(()=>setConfetti(false),2200);
+      say(CORRECT_SAYS[Math.floor(Math.random()*CORRECT_SAYS.length)]);showCoins(earned);
+    } else {
+      say(WRONG_SAYS[Math.floor(Math.random()*WRONG_SAYS.length)]);
+    }
+    onUpdate(p);
+    setTimeout(()=>{if(qIdx+1>=QTOTAL)setQDone(true);else setQIdx(q=>q+1);},1100);
+  }
+
+  useEffect(()=>{
+    if(!qDone||qScore!==QTOTAL)return;
+    let p={...profileRef.current};
+    const earned=15;
+    p.coins=(p.coins||0)+earned;p.totalCoins=(p.totalCoins||0)+earned;
+    p.perfectScores=(p.perfectScores||0)+1;
+    const scrolls=[...(p.unlockedScrolls||[])];
+    let newScroll=null;
+    if(p.perfectScores===3&&!scrolls.includes(SECRET_SCROLLS[2].greek)){scrolls.push(SECRET_SCROLLS[2].greek);newScroll=SECRET_SCROLLS[2];}
+    else if(p.perfectScores===4&&!scrolls.includes(SECRET_SCROLLS[3].greek)){scrolls.push(SECRET_SCROLLS[3].greek);newScroll=SECRET_SCROLLS[3];}
+    else if(p.perfectScores>=5&&!scrolls.includes(SECRET_SCROLLS[4].greek)){scrolls.push(SECRET_SCROLLS[4].greek);newScroll=SECRET_SCROLLS[4];}
+    p.unlockedScrolls=scrolls;
+    onUpdate(p);
+    if(newScroll)setTimeout(()=>setScrollUnlock({scroll:newScroll,show:true}),800);
+  },[qDone]);
+
+  const word=words[cardIdx];
+
+  if(mode==="quiz"&&qDone){
+    const pct=Math.round((qScore/QTOTAL)*100);
+    const perfect=qScore===QTOTAL;
+    return <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#FFF8F0,#FFF0E0)",fontFamily:"'Nunito',sans-serif"}}>
+      <Confetti show={pct>=70}/>
+      <ScrollUnlockBanner scroll={scrollUnlock.scroll} show={scrollUnlock.show} onClose={()=>setScrollUnlock({scroll:null,show:false})}/>
+      <div style={{maxWidth:420,margin:"0 auto",padding:"40px 20px",textAlign:"center"}}>
+        <div className="pop-in">
+          <PetAvatar profile={profile} size={72} showLevel={true} showName={true}/>
+          <div style={{fontFamily:"'Fredoka One',cursive",fontSize:32,color:"#2A9D8F",margin:"16px 0 6px"}}>Vocab Quiz Done!</div>
+          <div style={{fontFamily:"'Fredoka One',cursive",fontSize:60,color:"#E8714A"}}>{qScore}/{QTOTAL}</div>
+          {perfect&&<div style={{background:"linear-gradient(135deg,#F7C948,#F59E0B)",borderRadius:16,padding:"10px 20px",margin:"12px 0",
+            fontFamily:"'Fredoka One',cursive",fontSize:17,color:"white"}}>🏆 PERFECT! +15 bonus coins! 🪙</div>}
+          <div style={{display:"flex",gap:12,marginTop:20}}>
+            <Btn onClick={()=>{setMode("quiz");setQIdx(0);setQScore(0);setQDone(false);}} color="#2A9D8F" style={{flex:1}}>🔄 Again</Btn>
+            <Btn onClick={onBack} color="#1B4F8A" style={{flex:1}}>🏠 Home</Btn>
+          </div>
+        </div>
+      </div>
+    </div>;
+  }
+
+  if(mode==="quiz"){
+    const c=pool[qIdx%pool.length];
+    return <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#FFF8F0,#FFF0E0)",fontFamily:"'Nunito',sans-serif"}}>
+      <Confetti show={confetti}/>
+      <PetSpeech message={speech.msg} show={speech.show}/>
+      <CoinToast coins={coinToast.coins} show={coinToast.show}/>
+      <div style={{maxWidth:500,margin:"0 auto",padding:"20px 16px"}}>
+        <div style={{display:"flex",justifyContent:"space-between",marginBottom:12}}>
+          <Btn onClick={()=>setMode("study")} color="#aaa" style={{fontSize:13,padding:"8px 14px"}}>← Study</Btn>
+          <div style={{display:"flex",gap:10,alignItems:"center"}}>
+            <div style={{fontFamily:"'Fredoka One',cursive",fontSize:16,color:"#F59E0B"}}>🪙{profile.coins||0}</div>
+            <div style={{fontFamily:"'Fredoka One',cursive",fontSize:16,color:"#2A9D8F"}}>⭐{qScore} / {qIdx+1}</div>
+          </div>
+        </div>
+        <div style={{display:"flex",justifyContent:"center",marginBottom:10}}>
+          <PetAvatar profile={profile} size={36} showLevel={false} showName={true}/>
+        </div>
+        <div className="pop-in" key={qIdx} style={{background:"white",borderRadius:24,padding:28,textAlign:"center",marginBottom:16,boxShadow:"0 8px 28px rgba(0,0,0,0.07)"}}>
+          <div style={{fontSize:13,fontWeight:700,color:"#888",marginBottom:10}}>What does this word mean?</div>
+          <div style={{fontFamily:"'GFS Didot',serif",fontSize:52,color:"#2A9D8F",marginBottom:4}}>{c.greek}</div>
+          <div style={{fontSize:15,color:"#999"}}>({c.rom})</div>
+        </div>
+        <div style={{display:"grid",gridTemplateColumns:"1fr 1fr",gap:12}}>
+          {opts.map(opt=>{
+            const isCorr=opt.greek===c.greek;
+            const isSel=sel?.greek===opt.greek;
+            let bg="white",border="3px solid #e8e8e8",col="#222";
+            if(sel&&isCorr){bg="#e8f7ee";border="3px solid #43a047";col="#1b5e20";}
+            else if(sel&&isSel){bg="#fdecea";border="3px solid #e53935";col="#b71c1c";}
+            return <button key={opt.greek} onClick={()=>answerVQ(opt)}
+              style={{padding:"16px 12px",borderRadius:18,border,background:bg,cursor:sel?"default":"pointer",
+                boxShadow:"0 4px 14px rgba(0,0,0,0.06)",transition:"all 0.2s",fontFamily:"'Nunito',sans-serif",color:col}}>
+              <div style={{fontSize:28,marginBottom:4}}>{opt.emoji}</div>
+              <div style={{fontSize:15,fontWeight:700}}>{opt.en}</div>
+              {sel&&isCorr&&<div>✅</div>}{sel&&isSel&&!isCorr&&<div>❌</div>}
+            </button>;
+          })}
+        </div>
+      </div>
+    </div>;
+  }
+
+  return <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#0D7377 0%,#14A085 50%,#38B2AC 100%)",fontFamily:"'Nunito',sans-serif"}}>
+    <div style={{maxWidth:500,margin:"0 auto",padding:"20px 16px"}}>
+      <div style={{display:"flex",justifyContent:"space-between",marginBottom:14}}>
+        <Btn onClick={onBack} color="rgba(255,255,255,0.2)" style={{fontSize:14,padding:"9px 16px"}}>← Lessons</Btn>
+        <Btn onClick={()=>{setMode("quiz");setQIdx(0);setQScore(0);setQDone(false);setSel(null);}} color="#F7C948" light>🎮 Quiz!</Btn>
+      </div>
+      <div style={{fontFamily:"'Fredoka One',cursive",fontSize:18,color:"white",marginBottom:12,textAlign:"center"}}>{lesson?lesson.title+" — ":""}Word {cardIdx+1} of {words.length}</div>
+      <div style={{display:"flex",flexWrap:"wrap",gap:5,justifyContent:"center",marginBottom:14}}>
+        {words.map((w,i)=><div key={i} onClick={()=>{setCardIdx(i);setFlipped(false);}}
+          style={{width:12,height:12,borderRadius:"50%",cursor:"pointer",
+            background:(vocabProg[w.greek]||0)>=2?"#F7C948":i===cardIdx?"white":"rgba(255,255,255,0.3)",
+            transform:i===cardIdx?"scale(1.4)":"scale(1)",transition:"all 0.2s"}}/>)}
+      </div>
+      <div className="pop-in" key={`${cardIdx}-${flipped}`} onClick={()=>setFlipped(f=>!f)}
+        style={{background:"rgba(255,248,240,0.97)",borderRadius:28,padding:36,textAlign:"center",cursor:"pointer",
+          boxShadow:"0 20px 56px rgba(0,0,0,0.2)",minHeight:280,display:"flex",flexDirection:"column",justifyContent:"center",
+          border:"4px solid rgba(255,255,255,0.4)",userSelect:"none"}}>
+        {!flipped?<>
+          <div style={{fontSize:60,marginBottom:12}}>{word.emoji}</div>
+          <div style={{fontFamily:"'GFS Didot',serif",fontSize:54,color:"#0D7377",marginBottom:6}}>{word.greek}</div>
+          <div style={{fontSize:17,color:"#999"}}>({word.rom})</div>
+          <div style={{fontSize:13,color:"#bbb",marginTop:16}}>Tap to see meaning! 👆</div>
+        </>:<>
+          <div style={{fontSize:60,marginBottom:12}}>{word.emoji}</div>
+          <div style={{fontFamily:"'Fredoka One',cursive",fontSize:36,color:"#0D7377",marginBottom:4}}>{word.en}</div>
+          <div style={{fontSize:16,color:"#14A085",marginBottom:12}}>{word.greek} = {word.en}</div>
+          <Stars count={Math.min(vocabProg[word.greek]||0,3)}/>
+        </>}
+      </div>
+      <div style={{display:"flex",gap:12,marginTop:16}}>
+        <Btn onClick={()=>{setCardIdx(c=>Math.max(0,c-1));setFlipped(false);}} disabled={cardIdx===0} color="rgba(255,255,255,0.2)" style={{flex:1}}>← Prev</Btn>
+        {cardIdx<words.length-1
+          ?<Btn onClick={()=>{setCardIdx(c=>c+1);setFlipped(false);}} color="#F7C948" light style={{flex:1}}>Next →</Btn>
+          :<Btn onClick={onBack} color="#F7C948" light style={{flex:1}}>← Lessons</Btn>}
+      </div>
+    </div>
+  </div>;
+}
+
+// ── GRAMMAR SCREEN ────────────────────────────────────────────────────────────
+// ── SENTENCES ─────────────────────────────────────────────────────────────────
+const SENTENCES=[
+  {english:"God loves",                         ref:null,          greek:["ὁ","θεός","ἀγαπᾷ"],                                tier:1},
+  {english:"God is love",                        ref:"1 John 4:8",  greek:["ὁ","θεός","ἀγάπη","ἐστίν"],                        tier:1},
+  {english:"God is light",                       ref:"1 John 1:5",  greek:["ὁ","θεός","φῶς","ἐστίν"],                          tier:1},
+  {english:"Let us love one another",            ref:"1 John 4:7",  greek:["ἀγαπῶμεν","ἀλλήλους"],                             tier:1},
+  {english:"Son of God",                         ref:null,          greek:["υἱός","τοῦ","θεοῦ"],                                tier:1},
+  {english:"The word of God",                    ref:null,          greek:["ὁ","λόγος","τοῦ","θεοῦ"],                           tier:1},
+  {english:"I am the way",                       ref:"John 14:6",   greek:["ἐγώ","εἰμι","ἡ","ὁδός"],                           tier:1},
+  {english:"I am the life",                      ref:"John 14:6",   greek:["ἐγώ","εἰμι","ἡ","ζωή"],                            tier:1},
+  {english:"In the beginning was the Word",      ref:"John 1:1",    greek:["ἐν","ἀρχῇ","ἦν","ὁ","λόγος"],                     tier:2},
+  {english:"God loved the world",                ref:"John 3:16",   greek:["ὁ","θεός","ἠγάπησεν","τὸν","κόσμον"],              tier:2},
+  {english:"Believe in God",                     ref:"John 14:1",   greek:["πιστεύετε","εἰς","τὸν","θεόν"],                    tier:2},
+  {english:"The peace of God",                   ref:"Phil 4:7",    greek:["ἡ","εἰρήνη","τοῦ","θεοῦ"],                         tier:2},
+  {english:"The kingdom of God",                 ref:null,          greek:["ἡ","βασιλεία","τοῦ","θεοῦ"],                       tier:2},
+  {english:"Lord, save me!",                     ref:"Matt 14:30",  greek:["κύριε","σῶσόν","με"],                               tier:2},
+  {english:"I am the good shepherd",             ref:"John 10:11",  greek:["ἐγώ","εἰμι","ὁ","ποιμήν","ὁ","καλός"],            tier:2},
+  {english:"The grace of the Lord Jesus",        ref:null,          greek:["ἡ","χάρις","τοῦ","κυρίου","Ἰησοῦ"],                tier:2},
+  {english:"The Lord is my shepherd",            ref:"Psalm 23:1",  greek:["κύριός","ἐστι","ποιμήν","μου"],                    tier:2},
+  {english:"I am the bread of life",             ref:"John 6:35",   greek:["ἐγώ","εἰμι","ὁ","ἄρτος","τῆς","ζωῆς"],            tier:3},
+  {english:"God so loved the world",             ref:"John 3:16",   greek:["οὕτως","ἠγάπησεν","ὁ","θεός","τὸν","κόσμον"],     tier:3},
+  {english:"I am the resurrection and the life", ref:"John 11:25",  greek:["ἐγώ","εἰμι","ἡ","ἀνάστασις","καὶ","ἡ","ζωή"],    tier:3},
+  {english:"We have peace with God",             ref:"Romans 5:1",  greek:["εἰρήνην","ἔχομεν","πρὸς","τὸν","θεόν"],           tier:3},
+  {english:"Our Father who is in heaven",        ref:"Matt 6:9",    greek:["πάτερ","ἡμῶν","ὁ","ἐν","τοῖς","οὐρανοῖς"],        tier:3},
+];
+const TIER_LABEL=["","⭐ Beginner","⭐⭐ Getting There","⭐⭐⭐ Champion"];
+
+function SentenceBuilderScreen({profile,onBack,onUpdate}){
+  const ROUND=6;
+  const [pool]=useState(()=>{
+    const t1=shuffle(SENTENCES.filter(s=>s.tier===1));
+    const t2=shuffle(SENTENCES.filter(s=>s.tier===2));
+    const t3=shuffle(SENTENCES.filter(s=>s.tier===3));
+    return [...t1.slice(0,2),...t2.slice(0,2),...t3.slice(0,2)];
+  });
+  const [qIdx,setQIdx]=useState(0);
+  const [bank,setBank]=useState([]);
+  const [built,setBuilt]=useState([]);
+  const [checked,setChecked]=useState(false);
+  const [correct,setCorrect]=useState(false);
+  const [score,setScore]=useState(0);
+  const [done,setDone]=useState(false);
+  const [confetti,setConfetti]=useState(false);
+  const [shake,setShake]=useState(false);
+  const [revealed,setRevealed]=useState(false);
+
+  useEffect(()=>{resetQ();},[qIdx]);
+
+  function resetQ(){
+    setChecked(false);setCorrect(false);setShake(false);setRevealed(false);
+    const s=pool[qIdx];
+    setBank(shuffle(s.greek.map((w,i)=>({id:i,word:w}))));
+    setBuilt([]);
+  }
+  function tapBank(tile){if(checked)return;setBank(b=>b.filter(t=>t.id!==tile.id));setBuilt(b=>[...b,tile]);}
+  function tapBuilt(tile){if(checked)return;setBuilt(b=>b.filter(t=>t.id!==tile.id));setBank(b=>[...b,tile]);}
+
+  function check(){
+    const s=pool[qIdx];
+    const ok=JSON.stringify(built.map(t=>t.word))===JSON.stringify(s.greek);
+    setChecked(true);setCorrect(ok);
+    if(ok){
+      setScore(sc=>sc+1);setConfetti(true);setTimeout(()=>setConfetti(false),2200);
+      const prog={...profile.progress,sentences:{...(profile.progress.sentences||{}),done:((profile.progress.sentences||{}).done||0)+1}};
+      onUpdate({...profile,progress:prog});
+    } else {setShake(true);setTimeout(()=>setShake(false),500);}
+  }
+
+  function reveal(){
+    const s=pool[qIdx];
+    setBuilt(s.greek.map((w,i)=>({id:i,word:w})));
+    setBank([]);setRevealed(true);setChecked(true);setCorrect(false);
+  }
+
+  function next(){if(qIdx+1>=ROUND)setDone(true);else setQIdx(q=>q+1);}
+
+  if(done){
+    const pct=Math.round((score/ROUND)*100);
+    return <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#FFF8F0,#FFF0E0)",display:"flex",alignItems:"center",fontFamily:"'Nunito',sans-serif"}}>
+      <Confetti show={pct>=70}/>
+      <div className="pop-in" style={{maxWidth:460,margin:"0 auto",padding:"40px 24px",textAlign:"center"}}>
+        <div style={{fontSize:80,marginBottom:12}}>{pct>=83?"🏆":pct>=50?"⭐":"📖"}</div>
+        <div style={{fontFamily:"'Fredoka One',cursive",fontSize:34,color:"#D97706",marginBottom:6}}>Round Complete!</div>
+        <div style={{fontFamily:"'Fredoka One',cursive",fontSize:68,color:"#E8714A",marginBottom:6}}>{score}/{ROUND}</div>
+        <div style={{fontSize:17,color:"#555",marginBottom:28}}>
+          {pct>=83?"Outstanding! You're a Greek sentence master! 🎉":pct>=50?"Great work — keep building those sentences!":"Every scholar starts somewhere — keep practising! 💪"}
+        </div>
+        <div style={{display:"flex",gap:12}}>
+          <Btn onClick={()=>{setQIdx(0);setScore(0);setDone(false);}} color="#D97706" style={{flex:1}}>🔄 Try Again</Btn>
+          <Btn onClick={onBack} color="#1B4F8A" style={{flex:1}}>🏠 Home</Btn>
+        </div>
+      </div>
+    </div>;
+  }
+
+  const sentence=pool[qIdx];
+  return <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#FFFBF0 0%,#FFF3D0 100%)",fontFamily:"'Nunito',sans-serif"}}>
+    <Confetti show={confetti}/>
+    <div style={{maxWidth:560,margin:"0 auto",padding:"20px 16px"}}>
+
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:14}}>
+        <Btn onClick={onBack} color="#aaa" style={{fontSize:14,padding:"8px 16px"}}>← Home</Btn>
+        <div style={{fontFamily:"'Fredoka One',cursive",fontSize:18,color:"#D97706"}}>{qIdx+1}/{ROUND} · ⭐ {score}</div>
+      </div>
+
+      <div style={{background:"#fde68a",borderRadius:20,height:10,marginBottom:20,overflow:"hidden"}}>
+        <div style={{width:`${(qIdx/ROUND)*100}%`,height:"100%",background:"linear-gradient(90deg,#D97706,#F59E0B)",borderRadius:20,transition:"width 0.4s"}}/>
+      </div>
+
+      {/* Clue */}
+      <div className="pop-in" key={qIdx} style={{background:"white",borderRadius:24,padding:"22px 24px",marginBottom:16,boxShadow:"0 8px 28px rgba(0,0,0,0.07)",border:"3px solid #fde68a"}}>
+        <div style={{display:"flex",justifyContent:"space-between",alignItems:"flex-start",marginBottom:10}}>
+          <div style={{fontSize:13,fontWeight:700,color:"#D97706",background:"#FEF9C3",padding:"4px 12px",borderRadius:10}}>{TIER_LABEL[sentence.tier]}</div>
+          {sentence.ref&&<div style={{fontSize:12,color:"#aaa",fontStyle:"italic"}}>{sentence.ref}</div>}
+        </div>
+        <div style={{fontSize:14,fontWeight:700,color:"#888",marginBottom:8}}>Build this sentence in Greek:</div>
+        <div style={{fontFamily:"'Fredoka One',cursive",fontSize:26,color:"#1B4F8A",lineHeight:1.35}}>{sentence.english}</div>
+      </div>
+
+      {/* Build zone */}
+      <div className={shake?"shake":""}
+        style={{minHeight:80,background:checked?(correct?"#e8f7ee":revealed?"#f0f4ff":"#fdecea"):"#f8f9fa",
+          border:`3px dashed ${checked?(correct?"#43a047":revealed?"#7B3FA0":"#e53935"):"#d0d0d0"}`,
+          borderRadius:20,padding:"14px 16px",marginBottom:16,display:"flex",flexWrap:"wrap",gap:8,alignItems:"center",transition:"all 0.3s"}}>
+        {built.length===0&&!checked&&<div style={{color:"#bbb",fontStyle:"italic",fontSize:15}}>Tap words below to build your sentence…</div>}
+        {built.map(tile=><button key={tile.id} onClick={()=>tapBuilt(tile)} disabled={checked}
+          style={{fontFamily:"'GFS Didot',serif",fontSize:22,padding:"8px 14px",borderRadius:14,
+            background:checked?(correct?"#c8f0d0":revealed?"#e0e7ff":"#ffd5d5"):"#1B4F8A",
+            color:checked?(correct?"#1b5e20":revealed?"#3730a3":"#b71c1c"):"white",
+            border:"none",cursor:checked?"default":"pointer",boxShadow:"0 2px 8px rgba(0,0,0,0.12)",transition:"all 0.2s"}}>
+          {tile.word}
+        </button>)}
+        {checked&&correct&&<div style={{marginLeft:"auto",fontSize:24}}>✅</div>}
+        {checked&&!correct&&!revealed&&<div style={{marginLeft:"auto",fontSize:24}}>❌</div>}
+        {revealed&&<div style={{marginLeft:"auto",fontSize:22}}>👁️</div>}
+      </div>
+
+      {/* Show answer after wrong */}
+      {checked&&!correct&&!revealed&&<div style={{background:"#f0f4ff",borderRadius:16,padding:"12px 18px",marginBottom:14,border:"2px solid #c7d2fe"}}>
+        <div style={{fontSize:13,fontWeight:700,color:"#4338ca",marginBottom:6}}>✨ Correct order:</div>
+        <div style={{display:"flex",flexWrap:"wrap",gap:6}}>
+          {sentence.greek.map((w,i)=><span key={i} style={{fontFamily:"'GFS Didot',serif",fontSize:20,background:"#e0e7ff",color:"#3730a3",padding:"6px 12px",borderRadius:10}}>{w}</span>)}
+        </div>
+      </div>}
+
+      {/* Word bank */}
+      <div style={{background:"white",borderRadius:20,padding:"16px",marginBottom:18,boxShadow:"0 4px 14px rgba(0,0,0,0.06)",border:"2px solid #fde68a",minHeight:70}}>
+        <div style={{fontSize:12,fontWeight:700,color:"#D97706",marginBottom:10}}>WORD BANK — tap to place:</div>
+        <div style={{display:"flex",flexWrap:"wrap",gap:8}}>
+          {bank.map(tile=><button key={tile.id} onClick={()=>tapBank(tile)} disabled={checked}
+            style={{fontFamily:"'GFS Didot',serif",fontSize:22,padding:"10px 16px",borderRadius:14,
+              background:"#FEF3C7",color:"#92400E",border:"2px solid #F59E0B",
+              cursor:checked?"default":"pointer",boxShadow:"0 2px 8px rgba(0,0,0,0.08)",transition:"all 0.15s",opacity:checked?0.5:1}}>
+            {tile.word}
+          </button>)}
+          {bank.length===0&&!checked&&<div style={{color:"#bbb",fontStyle:"italic",fontSize:14}}>All words placed!</div>}
+        </div>
+      </div>
+
+      {/* Action buttons */}
+      <div style={{display:"flex",gap:10}}>
+        {!checked?<>
+          <Btn onClick={reveal} color="#aaa" style={{flex:"0 0 auto",fontSize:14,padding:"11px 16px"}}>👁️ Show</Btn>
+          <Btn onClick={check} disabled={built.length!==sentence.greek.length} color="#D97706" style={{flex:1,fontSize:17}}>✅ Check Answer</Btn>
+        </>:
+          <Btn onClick={next} color={correct?"#2A9D8F":"#7B3FA0"} style={{flex:1,fontSize:17}}>
+            {correct?"🎉 Next Sentence →":qIdx+1<ROUND?"Next Sentence →":"See Results 🏆"}
+          </Btn>
+        }
+      </div>
+      {!checked&&built.length>0&&<div style={{textAlign:"center",marginTop:10,fontSize:12,color:"#bbb"}}>Tap a placed word to return it to the bank</div>}
+    </div>
+  </div>;
+}
+
+
+  const [lIdx,setLIdx]=useState(0);
+  const [sIdx,setSIdx]=useState(0);
+  const lesson=GRAMMAR[lIdx];
+  const step=lesson.steps[sIdx];
+  const isLastStep=sIdx===lesson.steps.length-1;
+  const isLastLesson=lIdx===GRAMMAR.length-1;
+  function next(){if(!isLastStep)setSIdx(s=>s+1);else if(!isLastLesson){setLIdx(l=>l+1);setSIdx(0);}}
+
+  return <div style={{minHeight:"100vh",background:"linear-gradient(160deg,#6B3FA0 0%,#9B59B6 60%,#B07ECC 100%)",fontFamily:"'Nunito',sans-serif"}}>
+    <div style={{maxWidth:520,margin:"0 auto",padding:"20px 16px"}}>
+      <div style={{display:"flex",justifyContent:"space-between",alignItems:"center",marginBottom:18}}>
+        <Btn onClick={onBack} color="rgba(255,255,255,0.2)" style={{fontSize:14,padding:"9px 16px"}}>← Home</Btn>
+        <div style={{fontFamily:"'Fredoka One',cursive",fontSize:17,color:"rgba(255,255,255,0.85)"}}>Grammar Adventure</div>
+        <div style={{width:80}}/>
+      </div>
+      <div style={{display:"flex",gap:8,marginBottom:18,overflowX:"auto",paddingBottom:4}}>
+        {GRAMMAR.map((l,i)=><button key={l.id} onClick={()=>{setLIdx(i);setSIdx(0);}}
+          style={{whiteSpace:"nowrap",padding:"9px 18px",borderRadius:16,border:"none",cursor:"pointer",
+            fontFamily:"'Fredoka One',cursive",fontSize:14,
+            background:i===lIdx?"#F7C948":"rgba(255,255,255,0.18)",
+            color:i===lIdx?"#6B3FA0":"white",transition:"all 0.2s"}}>{l.emoji} {l.title}</button>)}
+      </div>
+      <div style={{display:"flex",gap:8,justifyContent:"center",marginBottom:16}}>
+        {lesson.steps.map((_,i)=><div key={i} onClick={()=>setSIdx(i)}
+          style={{width:11,height:11,borderRadius:"50%",cursor:"pointer",
+            background:i<=sIdx?"#F7C948":"rgba(255,255,255,0.3)",transition:"all 0.2s",
+            transform:i===sIdx?"scale(1.4)":"scale(1)"}}/>)}
+      </div>
+      <div className="pop-in" key={`${lIdx}-${sIdx}`}
+        style={{background:"rgba(255,248,240,0.97)",borderRadius:28,padding:32,boxShadow:"0 20px 56px rgba(0,0,0,0.25)",minHeight:320,display:"flex",flexDirection:"column"}}>
+        <div style={{fontFamily:"'Fredoka One',cursive",fontSize:22,color:"#7B3FA0",marginBottom:6}}>{lesson.emoji} {lesson.title}</div>
+        <div style={{width:48,height:4,background:"#F7C948",borderRadius:4,marginBottom:20}}/>
+        <div style={{fontFamily:"'Fredoka One',cursive",fontSize:21,color:"#333",marginBottom:18,lineHeight:1.45,flex:1}}>{step.q}</div>
+        <div style={{background:"#f3eaff",borderRadius:18,padding:"16px 20px"}}>
+          {step.d.split("\n").filter(Boolean).map((line,i)=>(
+            <div key={i} style={{fontFamily:"'Nunito',sans-serif",fontSize:17,color:"#6B3FA0",fontWeight:700,marginBottom:6,lineHeight:1.4}}>{line}</div>
+          ))}
+        </div>
+      </div>
+      <div style={{display:"flex",gap:12,marginTop:16}}>
+        <Btn onClick={()=>{if(sIdx>0)setSIdx(s=>s-1);else if(lIdx>0){setLIdx(l=>l-1);setSIdx(GRAMMAR[lIdx-1].steps.length-1);}}}
+          disabled={lIdx===0&&sIdx===0} color="rgba(255,255,255,0.2)" style={{flex:1}}>← Back</Btn>
+        {!(isLastStep&&isLastLesson)
+          ?<Btn onClick={next} color="#F7C948" light style={{flex:1}}>{isLastStep?"Next Lesson →":"Next →"}</Btn>
+          :<Btn onClick={onBack} color="#F7C948" light style={{flex:1}}>🏆 All Done! Home</Btn>}
+      </div>
+    </div>
+  </div>;
+}
+
+// ── MAIN APP ──────────────────────────────────────────────────────────────────
+function App(){
+  const [profiles,setProfiles]=useState(loadProfiles);
+  const [profile,setProfile]=useState(null);
+  const [screen,setScreen]=useState("home");
+  const [selectedLesson,setSelectedLesson]=useState(null);
+  const [lessonMode,setLessonMode]=useState("study");
+
+  function updateProfile(updated){
+    setProfile(updated);
+    const next=profiles.map(p=>p.id===updated.id?updated:p);
+    setProfiles(next);
+    saveProfiles(next);
+  }
+
+  function openLesson(lesson,mode){setSelectedLesson(lesson);setLessonMode(mode);setScreen("vocab-lesson");}
+
+  function selectProfile(p){
+    // migrate old profiles
+    const migrated={coins:0,totalCoins:0,ownedItems:[],equipped:{hat:null,acc:null},
+      perfectScores:0,unlockedScrolls:[],petName:`${p.name}'s Pet`,...p};
+    setProfile(migrated);setScreen("home");
+  }
+
+  if(!profile) return <ProfileScreen onSelect={selectProfile}/>;
+
+  const views={
+    home:<HomeScreen profile={profile} onNav={setScreen} onLogout={()=>setProfile(null)}/>,
+    "alpha-learn":<AlphaLearnScreen profile={profile} onBack={()=>setScreen("home")}/>,
+    "alpha-quiz":<AlphaQuizScreen profile={profile} onBack={()=>setScreen("home")} onUpdate={updateProfile}/>,
+    "vocab-study":<VocabLessonsMenu profile={profile} onBack={()=>setScreen("home")} onSelectLesson={openLesson}/>,
+    "vocab-quiz":<VocabLessonsMenu profile={profile} onBack={()=>setScreen("home")} onSelectLesson={openLesson}/>,
+    "vocab-lesson":<VocabScreen profile={profile} onBack={()=>setScreen("vocab-study")} onUpdate={updateProfile} initialMode={lessonMode} lesson={selectedLesson}/>,
+    "sentence-builder":<SentenceBuilderScreen profile={profile} onBack={()=>setScreen("home")} onUpdate={updateProfile}/>,
+    grammar:<GrammarScreen onBack={()=>setScreen("home")}/>,
+    shop:<ShopScreen profile={profile} onBack={()=>setScreen("home")} onUpdate={updateProfile}/>,
+    scrolls:<ScrollsScreen profile={profile} onBack={()=>setScreen("home")}/>,
+  };
+  return views[screen]||views.home;
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
